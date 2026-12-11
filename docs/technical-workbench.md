@@ -57,7 +57,7 @@ For each row, **origin** is the last month whose actual quantity could be used a
 
 Auto tuning uses only the earlier training portion. Each validation fold fits with labels available by its first validation origin. Later validation origins may use actual quantities that have since become known as lag features, reflecting a rolling operational setting. The final test actuals are not used for feature selection or tuning. If you change the configuration after inspecting the final test score, collect a new later test period before presenting it as an unbiased result.
 
-The notebook compares Random Forest on exactly the same test item-month rows as **last month** and **same month last year**. It reports the ±25% hit rate, WAPE, and signed bias, plus a chart of one item and forest impurity importance. Importance can split credit between correlated features and should not be described as a causal effect.
+The notebook compares Random Forest on exactly the same test item-month rows as **last month**, **same month last year**, and the intermittent-demand **SBA** baseline. It reports the ±25% hit rate, WAPE, and signed bias, plus a chart of one item and forest impurity importance. It also profiles ADI/CV² demand patterns and adds 90% residual planning ranges using earlier held-out errors. Importance can split credit between correlated features and should not be described as a causal effect; the planning ranges are historical-error summaries rather than guaranteed confidence intervals.
 
 ## Saved local outputs
 

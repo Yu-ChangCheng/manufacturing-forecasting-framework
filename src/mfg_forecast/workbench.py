@@ -15,7 +15,7 @@ from sklearn.model_selection import ParameterSampler
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
-from .core import evaluate, validate_history
+from .core import croston_sba, evaluate, validate_history
 
 
 @dataclass(frozen=True)
@@ -89,6 +89,7 @@ def build_supervised(history: pd.DataFrame, *, horizon: int = 1,
                 "actual_qty": float(values[target]),
                 "last_month_qty": float(past[-1]),
                 "same_month_last_year_qty": float(values[target - 12]),
+                "croston_sba_qty": croston_sba(past),
             }
             row.update(_feature_values(str(item), past, dates[anchor], horizon, features))
             rows.append(row)
@@ -203,6 +204,7 @@ def score_holdout(model: Pipeline, test: pd.DataFrame,
     methods = {
         "last_month": test["last_month_qty"].to_numpy(dtype=float),
         "same_month_last_year": test["same_month_last_year_qty"].to_numpy(dtype=float),
+        "croston_sba": test["croston_sba_qty"].to_numpy(dtype=float),
         "random_forest": np.maximum(0, model.predict(test[features.columns])),
     }
     predictions = pd.concat(

@@ -40,7 +40,7 @@ def test_tune_score_future_and_save_model(tmp_path: Path):
     model = fit_forest(split.train, features, selected)
     predictions, metrics = score_holdout(model, split.test, features)
     assert predictions.groupby("model").size().to_dict() == {
-        "last_month": 72, "same_month_last_year": 72, "random_forest": 72,
+        "croston_sba": 72, "last_month": 72, "same_month_last_year": 72, "random_forest": 72,
     }
     assert metrics["n"].eq(72).all()
 

@@ -5,7 +5,7 @@ title: "Practical Manufacturing Demand Forecasting Framework"
 authors:
   - family-names: Cheng
     given-names: Yu-Chang
-version: 0.2.0
+version: 0.3.0
 license: MIT
 repository-code: "https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework"
 url: "https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework"
@@ -14,3 +14,5 @@ keywords:
   - manufacturing
   - random forest
   - time series
+  - intermittent demand
+  - forecast uncertainty

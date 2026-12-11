@@ -20,6 +20,34 @@ HISTORY_COLUMNS = ["month", "item_id", "quantity"]
 PREDICTION_COLUMNS = ["origin_month", "target_month", "item_id", "model", "forecast_qty"]
 
 
+def croston_sba(values: np.ndarray | list[float], *, alpha: float = 0.1) -> float:
+    """Return the bias-adjusted Croston forecast for an intermittent series.
+
+    Demand size and the interval between positive demands are smoothed separately.
+    The Syntetos--Boylan adjustment multiplies their ratio by ``1 - alpha / 2``.
+    The forecast is constant across horizons, so it is a benchmark rather than an
+    inventory policy or a complete probabilistic model.
+    """
+    if not 0 < alpha <= 1:
+        raise ValueError("alpha must be greater than 0 and no more than 1")
+    series = np.asarray(values, dtype=float)
+    if series.ndim != 1 or series.size == 0 or not np.isfinite(series).all() or (series < 0).any():
+        raise ValueError("values must be a nonempty one-dimensional sequence of finite nonnegative quantities")
+    positive = np.flatnonzero(series > 0)
+    if not len(positive):
+        return 0.0
+    first = int(positive[0])
+    smoothed_size = float(series[first])
+    smoothed_interval = float(first + 1)
+    previous = first
+    for index in positive[1:]:
+        index = int(index)
+        smoothed_size += alpha * (float(series[index]) - smoothed_size)
+        smoothed_interval += alpha * ((index - previous) - smoothed_interval)
+        previous = index
+    return max(0.0, (1 - alpha / 2) * smoothed_size / smoothed_interval)
+
+
 def _month(value: object) -> pd.Timestamp:
     date = pd.Timestamp(value)
     if date != date.to_period("M").to_timestamp():
@@ -167,7 +195,7 @@ def forecast_at_origin(df: pd.DataFrame, origin: object, horizon: int = 1,
     origin = _month(origin)
     if horizon < 1 or horizon > 12:
         raise ValueError("horizon must be 1 through 12 months")
-    allowed = {"naive", "seasonal_naive", "random_forest", "lstm", "transformer"}
+    allowed = {"naive", "seasonal_naive", "croston_sba", "random_forest", "lstm", "transformer"}
     if not models or set(models) - allowed:
         raise ValueError(f"models must be selected from {sorted(allowed)}")
     available = df[df["month"] <= origin]
@@ -185,6 +213,8 @@ def forecast_at_origin(df: pd.DataFrame, origin: object, horizon: int = 1,
         predictions["naive"] = {item: float(groups[item][-1]) for item in items}
     if "seasonal_naive" in models:
         predictions["seasonal_naive"] = {item: float(groups[item][-12 + ((horizon - 1) % 12)]) for item in items}
+    if "croston_sba" in models:
+        predictions["croston_sba"] = {item: croston_sba(groups[item]) for item in items}
     if "random_forest" in models:
         predictions["random_forest"] = _predict_rf(available, origin, horizon, items)
     if "lstm" in models:

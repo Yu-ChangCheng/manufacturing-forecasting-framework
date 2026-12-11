@@ -29,7 +29,18 @@ A projection feeds one multi-head self-attention block with residual connections
 
 ## Baselines
 
-The **last-month** baseline repeats $y_{i,o}$. For horizons up to 12 months, the **same-month-last-year** baseline uses $y_{i,o+h-12}$. These are forecasts available at origin $o$. A complex model is useful only if it improves a relevant out-of-sample comparison with such baselines.
+The **last-month** baseline repeats $y_{i,o}$. For horizons up to 12 months, the **same-month-last-year** baseline uses $y_{i,o+h-12}$. The **Syntetos–Boylan approximation (SBA)** separately smooths positive demand sizes and the intervals between them, then applies the factor $1-\alpha/2$ to Croston's ratio. It is useful as an intermittent-demand benchmark and remains constant across forecast horizons. These are forecasts available at origin $o$. A complex model is useful only if it improves a relevant out-of-sample comparison with such baselines.
+
+## Demand-pattern profile
+
+For an item observed over $T$ months with $n_+$ positive-demand months, the app reports
+
+$$
+\operatorname{ADI}=\frac{T}{n_+}, \qquad
+\operatorname{CV}^2=\left(\frac{\operatorname{sd}(y\mid y>0)}{\operatorname{mean}(y\mid y>0)}\right)^2.
+$$
+
+Using the [Syntetos–Boylan–Croston categorization](references.md#intermittent-demand), ADI 1.32 and CV² 0.49 divide the sample into smooth, erratic, intermittent, and lumpy patterns. The values are descriptive and can change with the observation window. The software never chooses a model from the label alone; every candidate still needs a time-respecting backtest.
 
 ## Two evaluation paths
 
@@ -60,12 +71,24 @@ $$
 
 WAPE gives high-volume rows more influence than the unweighted hit rate. Positive bias means aggregate overforecasting; negative bias means underforecasting. Both ratios are undefined when the total absolute actual quantity is zero, and the tool leaves them blank. No single metric describes every planning cost. Hyndman and Koehler's [forecast-accuracy review](references.md#forecast-accuracy-measures) is useful context for metric choice; it does not establish this repository's ±25% rule.
 
+## Residual planning ranges
+
+For nominal coverage $c$ and $n$ archived absolute errors $e_j=|y_j-\hat y_j|$, the framework selects the conservative order statistic
+
+$$
+q_c=e_{(\min\{n,\lceil(n+1)c\rceil\})}
+$$
+
+and reports $[\max(0,\hat y-q_c),\hat y+q_c]$. Historical prequential ranges at origin $o$ use errors only from origins earlier than $o$; all rows at the same origin are added only after that origin is ranged. Future ranges use completed rolling-backtest errors and are calibrated separately for each model, pooled across selected items.
+
+This procedure is influenced by [conformal time-series forecasting](references.md#forecast-uncertainty), but the app does **not** claim exact 90% conditional or item-level coverage. Dependence, distribution shift, pooled heterogeneous items, small calibration samples, and retrospective model selection can all change observed coverage. Treat the output as a transparent historical-error range for planning and scenario discussion.
+
 ## Limits of this example
 
 - The synthetic sample is designed to teach the workflow, not validate performance on a real factory. The public car-parts subset is also a teaching sample, not an independent adoption study.
 - The code requires complete monthly histories. It does not automatically handle product launches, discontinuations, stockouts, promotions, price changes, hierarchy reconciliation, or causal drivers beyond the target month.
-- Intermittent demand and zero months deserve separate analysis. A good WAPE can coexist with a weaker hit rate, and vice versa.
-- Random Forest point forecasts do not provide calibrated uncertainty intervals here. Overstock and shortage costs may be asymmetric.
+- Intermittent demand and zero months deserve separate analysis. SBA and demand-pattern labels are diagnostic baselines, not an inventory policy. A good WAPE can coexist with a weaker hit rate, and vice versa.
+- The residual ranges summarize past errors; they are not guaranteed confidence intervals and do not encode asymmetric overstock and shortage costs.
 - Production use needs source-data governance, monitoring, retraining rules, access control, and human review. Forecast quality can drift as demand changes.
 
 To extend the framework, first record a baseline and prospective predictions. Add a feature only if its value would truly have been known at each origin. Keep added complexity when it improves the chosen out-of-sample measure on comparable rows.

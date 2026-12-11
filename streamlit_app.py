@@ -18,6 +18,11 @@ from mfg_forecast.core import (
     forecast_at_origin,
     load_history,
 )
+from mfg_forecast.diagnostics import (
+    add_future_intervals,
+    add_prequential_intervals,
+    demand_profiles,
+)
 from mfg_forecast.prepare import prepare_monthly_data
 from mfg_forecast.transformer import TransformerConfig
 
@@ -28,6 +33,7 @@ RF_DEMO = ROOT / "examples" / "synthetic_rf_demo.csv"
 MODEL_NAMES = {
     "naive": "Last month",
     "seasonal_naive": "Same month last year",
+    "croston_sba": "Intermittent-demand SBA",
     "random_forest": "Random Forest",
     "transformer": "Transformer",
     "external_benchmark": "Your saved forecast",
@@ -243,6 +249,24 @@ def main() -> None:
     if spans["max"].nunique() != 1:
         st.error("Selected items end in different months. Choose items with the same last observed month for this simple comparison.")
         st.stop()
+    with st.expander("Understand these items' demand patterns"):
+        profiles = demand_profiles(chosen_history)
+        counts = profiles["demand_pattern"].value_counts()
+        st.write(
+            "ADI measures how far apart positive-demand months are; CV² measures how much positive order "
+            "sizes vary. These descriptive labels help identify intermittent items, but they do not choose "
+            "the best forecast automatically."
+        )
+        st.write(" · ".join(f"{name.title()}: {count}" for name, count in counts.items()))
+        profile_view = profiles.rename(columns={
+            "item_id": "Item", "months": "Months", "nonzero_months": "Positive months",
+            "zero_share": "Zero share", "adi": "ADI", "cv2_nonzero": "CV²",
+            "demand_pattern": "Pattern",
+        })
+        st.dataframe(
+            profile_view.style.format({"Zero share": "{:.1%}", "ADI": "{:.2f}", "CV²": "{:.2f}"}, na_rep="n/a"),
+            hide_index=True,
+        )
 
     st.header("2. Test against months we already know")
     st.write("A backtest acts as if earlier months were still in the future. Each method sees only the data available at that time.")
@@ -260,12 +284,19 @@ def main() -> None:
         origins = st.slider("How many past forecast dates should we test?", 1, max_origins, min(6, max_origins))
     use_rf = st.checkbox("Include Random Forest", value=True,
                          help="Compare a machine-learning model with the two simple reference forecasts.")
+    use_sba = st.checkbox(
+        "Include intermittent-demand SBA baseline",
+        value=bool((chosen_history["quantity"] == 0).mean() >= 0.2),
+        help="Useful as a benchmark when many item-months have zero demand. It separately smooths positive demand sizes and the gaps between them.",
+    )
     use_transformer = st.checkbox(
         "Include Transformer",
         help="Train an attention model on the last 24 known months. Requires the optional TensorFlow package.",
     )
     transformer_config = None
     models = ["naive", "seasonal_naive"]
+    if use_sba:
+        models.append("croston_sba")
     if use_rf:
         models.append("random_forest")
     if use_transformer:
@@ -307,6 +338,12 @@ def main() -> None:
                 future = forecast_at_origin(
                     chosen_history, chosen_history["month"].max(), horizon, model_ids,
                     transformer_config=transformer_config,
+                )
+                predictions = add_prequential_intervals(
+                    predictions, coverage=0.9, min_calibration=5,
+                )
+                future = add_future_intervals(
+                    predictions, future, coverage=0.9, min_calibration=5,
                 )
                 st.session_state["analysis"] = (fingerprint, predictions, metrics, future, coverage)
         except (ValueError, TypeError, RuntimeError) as exc:
@@ -355,6 +392,29 @@ def main() -> None:
         future_view = future_view.reindex(index=chosen, columns=model_ids)
         future_view = future_view.rename(columns=MODEL_NAMES).rename_axis(index="Item", columns=None)
         st.dataframe(future_view.round(1).reset_index(), hide_index=True)
+        available_ranges = future.dropna(subset=["interval_lower", "interval_upper"])
+        if not available_ranges.empty:
+            range_view = available_ranges.assign(
+                Method=available_ranges["model"].map(MODEL_NAMES),
+                Estimate=available_ranges["forecast_qty"].round(1),
+                **{
+                    "90% residual range": available_ranges.apply(
+                        lambda row: f"{row.interval_lower:.1f} – {row.interval_upper:.1f}", axis=1
+                    ),
+                    "Backtest errors used": available_ranges["interval_calibration_n"].astype(int),
+                },
+            ).rename(columns={"item_id": "Item"})
+            with st.expander("Planning ranges from earlier backtest errors", expanded=True):
+                st.dataframe(
+                    range_view[["Item", "Method", "Estimate", "90% residual range", "Backtest errors used"]],
+                    hide_index=True,
+                )
+                st.caption(
+                    "These pooled residual ranges show historical error, not a guaranteed confidence interval. "
+                    "Demand drift, short histories, stockouts, and item differences can change future coverage."
+                )
+        else:
+            st.info("At least five archived errors per model are needed before the app shows a planning range.")
         st.caption(
             f"Based on history through {future['origin_month'].iloc[0]:%B %Y}. "
             "Review known promotions, stockouts, and unusual orders before using the estimates."

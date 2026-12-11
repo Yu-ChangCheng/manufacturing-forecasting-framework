@@ -47,9 +47,11 @@ To use the notebook, install the `[notebook]` extra in a virtual environment and
 
 - Strict checks for monthly CSV format, duplicate item-month pairs, negative quantities, and missing months.
 - Two easy-to-understand baselines: last observed month and the corresponding month of the previous year.
+- An intermittent-demand SBA baseline plus ADI/CV² demand-pattern profiles for each selected item.
 - A Random Forest that uses only information available at each forecast origin.
 - Optional Transformer and LSTM models for testing whether a sequence model helps.
 - Rolling-origin backtests, a **within ±25% hit rate**, WAPE, bias, matched external-forecast comparison, and an optional chart.
+- Transparent 90% residual planning ranges calibrated from archived backtest errors, with limitations shown beside the result.
 - A configurable Random Forest experiment with a chronological holdout, earlier rolling tuning folds, feature inspection, and a locally saved model.
 
 The training and forecast process is intentionally transparent. The code is small enough to read and adapt, while the [methodology guide](docs/methodology.md) describes important limitations.
@@ -139,6 +141,8 @@ The second command predicts the month after the last observed month and writes `
 
 To run only simple baselines, add `--models naive,seasonal_naive`. To include the optional LSTM, install the extra dependency and use `--models naive,seasonal_naive,random_forest,lstm --lstm-epochs 15`.
 
+If many months contain zero demand, include the Syntetos–Boylan intermittent-demand benchmark with `--models naive,seasonal_naive,croston_sba,random_forest`. The local app also shows each selected item's ADI/CV² pattern and historical-error planning range. Neither feature chooses a model automatically; compare every candidate on the same later item-months.
+
 ### Try the Transformer
 
 Install the optional TensorFlow dependency in your project environment. In the app, select **Include Transformer** before running a backtest. In the notebook, set `RUN_TRANSFORMER = True`. From the command line, start with a three-origin comparison:
@@ -192,6 +196,7 @@ notebooks/monthly_demand_workbench.ipynb  Editable technical experiment
 src/mfg_forecast/workbench.py         Feature selection, time split, tuning, plots
 src/mfg_forecast/prepare.py           Column mapping and gap handling
 src/mfg_forecast/core.py              Baselines, backtesting, metrics
+src/mfg_forecast/diagnostics.py       Demand profiles and residual planning ranges
 src/mfg_forecast/transformer.py       Optional attention-based forecaster
 streamlit_app.py                      Guided beginner app
 START_APP.bat                         Windows app launcher

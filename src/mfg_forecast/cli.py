@@ -26,7 +26,7 @@ def _models(value: str) -> tuple[str, ...]:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="mfg-forecast",
-        description="Monthly demand forecasting with baselines, Random Forest, LSTM, and Transformer.",
+        description="Monthly demand forecasting with naive and SBA baselines, Random Forest, LSTM, and Transformer.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 

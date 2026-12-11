@@ -43,6 +43,7 @@ if not (ROOT / "pyproject.toml").exists():
 sys.path.insert(0, str(ROOT / "src"))
 
 from mfg_forecast.core import evaluate
+from mfg_forecast.diagnostics import add_future_intervals, add_prequential_intervals, demand_profiles
 from mfg_forecast.prepare import prepare_monthly_data
 from mfg_forecast.transformer import TransformerConfig, fit_transformer
 from mfg_forecast.workbench import (
@@ -130,6 +131,9 @@ quality = monthly.groupby("item_id").agg(
     total_quantity=("quantity", "sum"),
 )
 display(quality)
+display(demand_profiles(monthly).style.format(
+    {"zero_share": "{:.1%}", "adi": "{:.2f}", "cv2_nonzero": "{:.2f}"}, na_rep="n/a"
+))
 ax = monthly[monthly["item_id"] == monthly["item_id"].iloc[0]].plot(
     x="month", y="quantity", figsize=(11, 3), title="First item's observed monthly quantity", legend=False
 )
@@ -190,7 +194,7 @@ md("""
 
 The optional Transformer reads the same number of past months as the forest's lookback. Each month carries scaled demand, its place in the window, and its month-of-year encoding. Self-attention lets the final month draw information from the entire known window. Both fitted models stop training at the first test origin. At later origins the input window moves forward as new actuals become known, while the weights stay fixed.
 
-A ±25% hit means absolute error is at most one-quarter of actual quantity. WAPE divides total absolute error by total actual quantity. Report both scores and the number of forecasts. Choose Transformer settings before looking at the held-out scores.
+A ±25% hit means absolute error is at most one-quarter of actual quantity. WAPE divides total absolute error by total actual quantity. The SBA baseline separately smooths positive demand sizes and the gaps between them. Report multiple scores and the number of forecasts. Choose Transformer settings before looking at the held-out scores.
 """)
 
 code("""
@@ -205,6 +209,8 @@ if RUN_TRANSFORMER:
     transformer_test["forecast_qty"] = attention_model.predict(monthly, transformer_test)
     predictions = pd.concat([predictions, transformer_test], ignore_index=True)
     metrics = evaluate(predictions)
+
+predictions = add_prequential_intervals(predictions, coverage=0.9, min_calibration=5)
 
 test_keys = ["origin_month", "target_month", "item_id"]
 assert not predictions.duplicated([*test_keys, "model"]).any()
@@ -243,6 +249,8 @@ After recording the untouched test scores, refit on all observed labeled rows an
 code("""
 final_model = fit_forest(supervised, FEATURES, best_params)
 future = forecast_future(monthly, final_model, FEATURES, horizon=HORIZON)
+future["model"] = "random_forest"
+future = add_future_intervals(predictions, future, coverage=0.9, min_calibration=5)
 display(future)
 
 output_dir = ROOT / "outputs"
@@ -276,7 +284,7 @@ md("""
 
 - Verify that the input is actual demand or sales quantity, that missing months were handled honestly, and that each selected item has enough history.
 - Try different **earlier** validation periods and realistic forecast horizons. Do not keep adjusting settings to make the final holdout look good; reserve a new later period if you do.
-- Record future forecasts before actual outcomes arrive. This notebook provides point estimates, not calibrated prediction intervals, inventory decisions, or evidence of real-world adoption.
+- Record future forecasts before actual outcomes arrive. The residual planning ranges summarize held-out historical errors; they are not guaranteed confidence intervals, inventory decisions, or evidence of real-world adoption.
 - See [`docs/technical-workbench.md`](../docs/technical-workbench.md) for API details and limitations.
 """)
 

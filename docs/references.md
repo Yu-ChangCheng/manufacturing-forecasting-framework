@@ -20,6 +20,26 @@ Tashman, L. J. (2000). Out-of-sample tests of forecasting accuracy: An analysis 
 
 The review discusses out-of-sample evaluation and rolling origins. Our app and CLI refit at each test origin; the notebook instead tunes on earlier folds and holds out later origins for one fixed model. [Methodology](methodology.md#two-evaluation-paths) specifies both protocols.
 
+## Intermittent demand
+
+Syntetos, A. A., & Boylan, J. E. (2005). The accuracy of intermittent demand estimates. *International Journal of Forecasting, 21*(2), 303–314. [https://doi.org/10.1016/j.ijforecast.2004.10.001](https://doi.org/10.1016/j.ijforecast.2004.10.001).
+
+The paper compares approaches for intermittent demand and develops the approximately bias-corrected Croston estimate now commonly called the Syntetos–Boylan approximation (SBA). This repository includes SBA as a baseline, not as an automatic replacement for empirical backtesting.
+
+Syntetos, A. A., Boylan, J. E., & Croston, J. D. (2005). On the categorization of demand patterns. *Journal of the Operational Research Society, 56*(5), 495–503. [https://doi.org/10.1057/palgrave.jors.2601841](https://doi.org/10.1057/palgrave.jors.2601841).
+
+The app reports the paper's descriptive demand-pattern categories using average inter-demand interval (ADI) and squared coefficient of variation (CV²). Categories depend on the observed period and do not prove which model will win on future data.
+
+## Forecast uncertainty
+
+Stankevičiūtė, K., Alaa, A. M., & van der Schaar, M. (2021). Conformal time-series forecasting. *Advances in Neural Information Processing Systems, 34*. [Paper](https://papers.neurips.cc/paper_files/paper/2021/hash/312f1ba2a72318edaaa995a67835fad5-Abstract.html).
+
+The paper motivates lightweight uncertainty estimates for time-series forecasts. This repository uses a simpler, transparent absolute-residual range: each historical origin can use errors only from earlier origins, and a future range uses archived backtest errors. Because item-level errors are pooled and serial dependence or drift may violate conformal assumptions, the app deliberately calls these **planning ranges**, not guaranteed confidence intervals.
+
+Romano, Y., Patterson, E., & Candès, E. J. (2019). Conformalized quantile regression. *Advances in Neural Information Processing Systems, 32*. [Paper](https://proceedings.neurips.cc/paper_files/paper/2019/hash/5103c3584b063c431bd1268e9b5e76fb-Abstract.html).
+
+This paper provides broader background on finite-sample conformal calibration and adaptive interval width. The present implementation does not reproduce conformalized quantile regression.
+
 ## Forecast accuracy measures
 
 Hyndman, R. J., & Koehler, A. B. (2006). Another look at measures of forecast accuracy. *International Journal of Forecasting, 22*(4), 679–688. [https://doi.org/10.1016/j.ijforecast.2006.03.001](https://doi.org/10.1016/j.ijforecast.2006.03.001).
