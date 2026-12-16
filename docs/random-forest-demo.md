@@ -38,7 +38,7 @@ WAPE is total absolute error divided by total actual quantity, so lower is bette
 
 ![One item's 2025 actual quantities and three forecasts](rf_demo_backtest.png)
 
-You can reproduce the data and numbers from the repository root after [installing the package](../README.md#1-install):
+You can reproduce the data and numbers from the repository root after [installing the package](../README.md#train-on-your-own-data):
 
 ```powershell
 python scripts/generate_rf_demo.py

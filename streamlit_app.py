@@ -21,6 +21,7 @@ from mfg_forecast.core import (
 from mfg_forecast.diagnostics import (
     add_future_intervals,
     add_prequential_intervals,
+    compare_item_errors,
     demand_profiles,
 )
 from mfg_forecast.prepare import prepare_monthly_data
@@ -35,6 +36,8 @@ MODEL_NAMES = {
     "seasonal_naive": "Same month last year",
     "croston_sba": "Intermittent-demand SBA",
     "random_forest": "Random Forest",
+    "ridge": "Direct ridge",
+    "seasonal_ridge": "Seasonal residual ridge",
     "transformer": "Transformer",
     "external_benchmark": "Your saved forecast",
 }
@@ -157,28 +160,61 @@ def _chart(predictions: pd.DataFrame, item: str) -> None:
     plot(chart, x_label="Month forecasted", y_label="Quantity")
 
 
-def _show_scores(metrics: pd.DataFrame) -> None:
-    scores = metrics.assign(
-        Method=metrics["model"].map(MODEL_NAMES),
-        **{
-            "Forecasts tested": metrics["n"],
-            "Hits within ±25%": metrics["hit_rate_25"].map(lambda x: f"{x:.1%}"),
-            "WAPE": metrics["wape"].map(lambda x: f"{x:.1%}" if pd.notna(x) else "n/a"),
-            "Bias": metrics["bias_ratio"].map(lambda x: f"{x:+.1%}" if pd.notna(x) else "n/a"),
-        },
-    )[["Method", "Forecasts tested", "Hits within ±25%", "WAPE", "Bias"]]
-    st.dataframe(scores, hide_index=True)
-    metric_options = {"WAPE · lower is better": "wape", "±25% hit rate · higher is better": "hit_rate_25"}
-    label = st.radio("Metric to chart", list(metric_options), horizontal=True)
-    chart = pd.DataFrame({"Method": scores["Method"], "Percent": metrics[metric_options[label]] * 100}).dropna()
-    if chart.empty:
-        st.info("WAPE is undefined when the total actual quantity is zero.")
-    else:
-        st.bar_chart(chart, x="Method", y="Percent", color="#138578", x_label="Forecast method", y_label="Percent")
-    st.caption(
-        "One observation is one item at one target month. A hit requires an error within 25% of actual "
-        "quantity. WAPE divides total absolute error by total actual quantity. Positive bias means overforecasting."
+def _show_scores(metrics: pd.DataFrame, predictions: pd.DataFrame) -> None:
+    ranked = metrics.sort_values("wape", na_position="last")
+    table = ranked.assign(
+        Method=ranked["model"].map(MODEL_NAMES),
+        **{"Error (%)": ranked["wape"] * 100, "Hit rate (%)": ranked["hit_rate_25"] * 100,
+           "Bias (%)": ranked["bias_ratio"] * 100, "Forecasts": ranked["n"]},
     )
+    st.dataframe(table[["Method", "Error (%)", "Hit rate (%)", "Bias (%)", "Forecasts"]],
+                 hide_index=True, use_container_width=True, column_config={
+                     col: st.column_config.NumberColumn(format="%.1f") for col in
+                     ["Error (%)", "Hit rate (%)", "Bias (%)"]
+                 })
+    st.caption("Lower error is better. Error (WAPE) divides total absolute error by total actual demand. "
+               "A hit falls within 25% of actual demand. Positive bias means overforecasting.")
+    monthly = predictions.assign(error=(predictions["actual_qty"] - predictions["forecast_qty"]).abs())
+    totals = monthly.groupby(["target_month", "model"])[["error", "actual_qty"]].sum()
+    trend = (100 * totals["error"] / totals["actual_qty"].where(totals["actual_qty"] > 0)).unstack()
+    trend = trend.rename(columns=MODEL_NAMES)
+    st.subheader("Error over time")
+    if trend.notna().any().any():
+        plot = st.scatter_chart if len(trend) == 1 else st.line_chart
+        plot(trend, x_label="Target month", y_label="Weighted error (%)", height=225)
+        with st.expander("Monthly error table"):
+            st.dataframe(trend.round(1), use_container_width=True)
+    else:
+        st.caption("Weighted error is undefined for these months because actual demand totals zero.")
+
+
+def _error_analysis(predictions: pd.DataFrame) -> None:
+    options = [model for model in predictions["model"].unique() if model != "seasonal_naive"]
+    default = options.index("seasonal_ridge") if "seasonal_ridge" in options else 0
+    model = st.selectbox("Compare with the same month last year", options, index=default,
+                         format_func=MODEL_NAMES.get)
+    items = compare_item_errors(predictions, model)
+    error = items["absolute_error"].sum()
+    gain = items["improvement"].sum()
+    total = items["actual_units"].sum()
+    absolute, difference, rate = st.columns(3)
+    absolute.metric("Absolute error · units", f"{error:,.1f}")
+    difference.metric("Error reduction · units", f"{gain:+,.1f}",
+                      help="Baseline absolute error minus model absolute error. Positive means the model improved.")
+    rate.metric("Weighted error", f"{error / total:.1%}" if total else "Undefined",
+                help="WAPE is undefined when all actual quantities are zero.")
+    st.subheader("Where did the model help?")
+    st.caption("Positive values mean fewer units of error than the seasonal baseline. "
+               "The chart shows up to ten items with the largest absolute change.")
+    largest = items.loc[items["improvement"].abs().nlargest(10).index]
+    st.bar_chart(largest.set_index("item_id")["improvement"], horizontal=True,
+                 color="#5265c9", x_label="Error reduction (units)", y_label="Item")
+    detail = items.rename(columns={"item_id": "Item", "forecasts": "Forecasts", "actual_units": "Actual units",
+                                  "absolute_error": "Model error", "reference_error": "Baseline error",
+                                  "improvement": "Error reduction", "signed_error": "Net overforecast"})
+    st.dataframe(detail.round(1), hide_index=True, use_container_width=True)
+    st.download_button("Download item comparison", detail.to_csv(index=False), file_name="item_error_comparison.csv",
+                       mime="text/csv", icon=":material/download:")
 
 
 def _report(source: str, note: str, history: pd.DataFrame, items: list[str], horizon: int,
@@ -213,17 +249,17 @@ def _report(source: str, note: str, history: pd.DataFrame, items: list[str], hor
 
 
 def main() -> None:
-    st.set_page_config(page_title="Monthly Demand Forecasting", page_icon="📈", layout="wide")
+    st.set_page_config(page_title="Demand Forecast Lab", page_icon="📈", layout="wide")
     st.html(ROOT / "docs" / "app-header.html")
     st.header("Demand history", anchor="demand-history")
     history, source, note = _history()
-    items_card, quantity_card, period_card = st.columns([1, 1, 2])
-    items_card.metric("Items", f"{history['item_id'].nunique():,}")
-    quantity_card.metric("Monthly observations", f"{len(history):,}")
-    period_card.metric("History", f"{history['month'].min():%b %Y} – {history['month'].max():%b %Y}")
-    with st.expander("Preview monthly demand"):
+    summary, overview = st.columns([1, 2.5])
+    summary.metric("Items in history", f"{history['item_id'].nunique():,}")
+    summary.metric("Monthly observations", f"{len(history):,}")
+    with overview:
         monthly = history.groupby("month")["quantity"].sum().rename("Quantity")
-        st.area_chart(monthly, color="#138578", height=180, y_label="Total quantity")
+        st.caption(f"Total demand across loaded items · {monthly.index.min():%b %Y} – {monthly.index.max():%b %Y}")
+        st.area_chart(monthly, color="#5265c9", height=155, x_label="Month", y_label="Units")
     totals = history.groupby("item_id")["quantity"].sum().sort_values(ascending=False)
     all_items = list(totals.index.astype(str))
     default_items = all_items if len(all_items) <= 10 else all_items[:10]
@@ -272,26 +308,23 @@ def main() -> None:
         origins = 1
     else:
         origins = window.slider("Past forecast dates", 1, max_origins, min(6, max_origins))
-    forest, intermittent, attention = st.columns([1, 1.4, 1])
-    use_rf = forest.checkbox("Random Forest", value=True,
-                         help="Compare a machine-learning model with the two simple reference forecasts.")
-    use_sba = intermittent.checkbox(
-        "Intermittent-demand SBA",
-        value=bool((chosen_history["quantity"] == 0).mean() >= 0.2),
-        help="Useful as a benchmark when many item-months have zero demand. It separately smooths positive demand sizes and the gaps between them.",
-    )
-    use_transformer = attention.checkbox(
-        "Transformer",
-        help="Train an attention model on the last 24 known months. Requires the optional TensorFlow package.",
-    )
+    defaults = ["random_forest", "seasonal_ridge"]
+    if (chosen_history["quantity"] == 0).mean() >= 0.2:
+        defaults.append("croston_sba")
+    selected = st.multiselect("Models to test", ["random_forest", "seasonal_ridge", "ridge", "croston_sba", "transformer"],
+                              default=defaults, format_func=MODEL_NAMES.get,
+                              help="Last month and same month last year are always included as baselines.")
+    with st.expander("How the models learn"):
+        st.markdown(
+            "**Direct ridge** learns demand from the last 24 monthly quantities. "
+            "**Seasonal residual ridge** uses the same inputs to learn a correction to last year’s value. "
+            "**Random Forest** learns nonlinear relationships from lags and calendar features. "
+            "**SBA** models gaps between orders, and the optional **Transformer** learns from sequences."
+        )
+        st.markdown("[Explore three research experiments](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/blob/main/docs/research-experiments.md)")
+    models = ["naive", "seasonal_naive", *selected]
     transformer_config = None
-    models = ["naive", "seasonal_naive"]
-    if use_sba:
-        models.append("croston_sba")
-    if use_rf:
-        models.append("random_forest")
-    if use_transformer:
-        models.append("transformer")
+    if "transformer" in selected:
         with st.expander("Transformer training settings"):
             epochs = st.number_input("Epochs per fit", min_value=1, max_value=100, value=TransformerConfig.epochs)
             st.caption(
@@ -371,9 +404,11 @@ def main() -> None:
                 "matched_items": "Items scored",
             })
             st.dataframe(coverage_view, hide_index=True)
-    scores_tab, past_tab, future_tab = st.tabs(["Model comparison", "Past forecasts", "Future forecast"])
+    scores_tab, past_tab, future_tab, errors_tab = st.tabs(["Model comparison", "Past forecasts", "Future forecast", "Error analysis"])
+    with errors_tab:
+        _error_analysis(predictions)
     with scores_tab:
-        _show_scores(metrics)
+        _show_scores(metrics, predictions)
         st.download_button("Download report", _report(
             source, note, chosen_history, chosen, horizon, origins, metrics, coverage_summary, transformer_config,
         ), file_name="forecast_report.txt", mime="text/plain", icon=":material/download:")

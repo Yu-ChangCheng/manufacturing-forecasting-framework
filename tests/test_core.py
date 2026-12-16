@@ -31,6 +31,21 @@ def test_future_actuals_cannot_change_past_forecast(history: pd.DataFrame):
     pd.testing.assert_frame_equal(original, again)
 
 
+@pytest.mark.parametrize("horizon", [1, 3, 12])
+def test_ridge_models_respect_origin_and_seasonal_alignment(history, horizon):
+    # Each item repeats a different cycle exactly, so its seasonal correction is zero.
+    history["quantity"] = history["month"].dt.month * history["item_id"].str[-1].astype(int)
+    origin = history["month"].unique()[-13]
+    models = ("ridge", "seasonal_ridge", "seasonal_naive")
+    result = forecast_at_origin(history, origin, horizon, models)
+    changed = history.copy()
+    changed.loc[changed["month"] > origin, "quantity"] = 9000
+    pd.testing.assert_frame_equal(result, forecast_at_origin(changed, origin, horizon, models))
+    wide = result.pivot(index="item_id", columns="model", values="forecast_qty")
+    np.testing.assert_allclose(wide["seasonal_ridge"], wide["seasonal_naive"])
+    assert (wide["ridge"] >= 0).all()
+
+
 def test_backtest_has_matched_actuals_and_expected_rows(history: pd.DataFrame):
     result = backtest(history, origins=3, models=("naive", "seasonal_naive", "random_forest"))
     assert len(result) == 3 * 3 * 3

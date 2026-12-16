@@ -21,6 +21,12 @@ $$
 
 The clip reflects a quantity that cannot be negative. The model receives no future actual quantity as a feature. The optional LSTM takes a 24-month sequence scaled by that window's mean and predicts a target-to-mean ratio for the chosen horizon; it is included as an experiment, not as the default recommendation.
 
+## Direct and seasonal residual ridge
+
+Both regressions use the same 24 consecutive observations per item, the same ridge penalty of one, and an unpenalized intercept. Each training window and its target are divided by the mean of the last 12 values in that window, with a minimum scale of one. Windows are pooled across items with complete histories at the origin. A training label is available only after its target month has been observed.
+
+Direct ridge predicts normalized demand. Seasonal residual ridge predicts the normalized difference from the same calendar month one year before the target. At prediction time the latter adds the seasonal value back, and both models restore the original scale and clip negative estimates to zero. The [research guide](research-experiments.md) includes a side-by-side comparison on matched observations.
+
 ## Transformer encoder
 
 Each input month contributes four features: demand divided by the known window's mean (floored at 1), sine and cosine of the calendar month, and relative position in the window. The app and CLI use 24 months. The technical notebook uses the lookback selected for the forest so both models can score the same rows. A shared encoder learns across items from one training example per historical window.

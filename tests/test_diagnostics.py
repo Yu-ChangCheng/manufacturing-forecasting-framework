@@ -6,8 +6,21 @@ from mfg_forecast.core import croston_sba
 from mfg_forecast.diagnostics import (
     add_future_intervals,
     add_prequential_intervals,
+    compare_item_errors,
     demand_profiles,
 )
+
+
+def test_item_comparison_uses_matched_forecasts_and_absolute_errors():
+    rows = pd.DataFrame([
+        ("a", 1, 2, "seasonal_naive", 12, 10), ("a", 1, 2, "ridge", 11, 10),
+        ("a", 2, 3, "seasonal_naive", 8, 10), ("a", 2, 3, "ridge", 9, 10),
+        ("a", 3, 4, "ridge", 100, 0), ("b", 1, 2, "seasonal_naive", 0, 0),
+        ("b", 1, 2, "ridge", 3, 0),
+    ], columns=["item_id", "origin_month", "target_month", "model", "forecast_qty", "actual_qty"])
+    items = compare_item_errors(rows, "ridge").set_index("item_id")
+    assert items.loc["a", ["forecasts", "absolute_error", "signed_error", "improvement"]].tolist() == [2, 2, 0, 2]
+    assert items.loc["b", "improvement"] == -3
 
 
 def test_croston_sba_handles_zero_and_intermittent_series():

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
@@ -149,6 +150,36 @@ def _predict_rf(df: pd.DataFrame, origin: pd.Timestamp, horizon: int, items: lis
     return dict(zip(items, np.maximum(0, values).astype(float)))
 
 
+def _ridge_forecasts(groups: dict[str, np.ndarray], horizon: int,
+                     models: tuple[str, ...]) -> dict[str, dict[str, float]]:
+    """Pool level-scaled windows across items; targets are known at the origin."""
+    windows, labels, future = [], [], []
+    for values in groups.values():
+        history = np.lib.stride_tricks.sliding_window_view(values, LOOKBACK)
+        windows.append(history[:-horizon])
+        labels.append(values[LOOKBACK + horizon - 1:])
+        future.append(history[-1])
+    train = np.vstack(windows)
+    if not len(train):
+        raise ValueError("Ridge needs at least one completed training window at this horizon")
+    test = np.stack(future)
+    train_scale = np.maximum(1., train[:, -12:].mean(axis=1))
+    test_scale = np.maximum(1., test[:, -12:].mean(axis=1))
+    x = train / train_scale[:, None]
+    x_next = test / test_scale[:, None]
+    y = np.concatenate(labels) / train_scale
+    seasonal_col = horizon - 13
+    result = {}
+    for name in models:
+        residual = name == "seasonal_ridge"
+        target = y - x[:, seasonal_col] if residual else y
+        prediction = Ridge(alpha=1.).fit(x, target).predict(x_next)
+        if residual:
+            prediction += x_next[:, seasonal_col]
+        result[name] = dict(zip(groups, np.maximum(0., prediction * test_scale)))
+    return result
+
+
 def _predict_lstm(df: pd.DataFrame, origin: pd.Timestamp, horizon: int, items: list[str], epochs: int) -> dict[str, float]:
     try:
         import tensorflow as tf
@@ -195,7 +226,7 @@ def forecast_at_origin(df: pd.DataFrame, origin: object, horizon: int = 1,
     origin = _month(origin)
     if horizon < 1 or horizon > 12:
         raise ValueError("horizon must be 1 through 12 months")
-    allowed = {"naive", "seasonal_naive", "croston_sba", "random_forest", "lstm", "transformer"}
+    allowed = {"naive", "seasonal_naive", "croston_sba", "random_forest", "ridge", "seasonal_ridge", "lstm", "transformer"}
     if not models or set(models) - allowed:
         raise ValueError(f"models must be selected from {sorted(allowed)}")
     available = df[df["month"] <= origin]
@@ -217,6 +248,9 @@ def forecast_at_origin(df: pd.DataFrame, origin: object, horizon: int = 1,
         predictions["croston_sba"] = {item: croston_sba(groups[item]) for item in items}
     if "random_forest" in models:
         predictions["random_forest"] = _predict_rf(available, origin, horizon, items)
+    ridge_models = tuple(name for name in models if name in {"ridge", "seasonal_ridge"})
+    if ridge_models:
+        predictions.update(_ridge_forecasts(groups, horizon, ridge_models))
     if "lstm" in models:
         predictions["lstm"] = _predict_lstm(available, origin, horizon, items, lstm_epochs)
     if "transformer" in models:

@@ -10,6 +10,26 @@ import pandas as pd
 from .core import validate_history
 
 
+def compare_item_errors(predictions: pd.DataFrame, model: str,
+                        reference: str = "seasonal_naive") -> pd.DataFrame:
+    """Compare absolute and signed error in units on matched item-month forecasts."""
+    keys = ["item_id", "origin_month", "target_month"]
+    model_rows = predictions.loc[predictions["model"] == model, keys + ["forecast_qty", "actual_qty"]]
+    baseline = predictions.loc[predictions["model"] == reference, keys + ["forecast_qty"]]
+    pairs = model_rows.merge(baseline, on=keys, suffixes=("", "_ref"), validate="one_to_one")
+    error = pairs["forecast_qty"] - pairs["actual_qty"]
+    pairs["absolute_error"] = error.abs()
+    pairs["reference_error"] = (pairs["forecast_qty_ref"] - pairs["actual_qty"]).abs()
+    pairs["signed_error"] = error
+    summary = pairs.groupby("item_id").agg(
+        forecasts=("forecast_qty", "size"), actual_units=("actual_qty", "sum"),
+        absolute_error=("absolute_error", "sum"), reference_error=("reference_error", "sum"),
+        signed_error=("signed_error", "sum"),
+    )
+    summary["improvement"] = summary["reference_error"] - summary["absolute_error"]
+    return summary.sort_values("absolute_error", ascending=False).reset_index()
+
+
 def demand_profiles(history: pd.DataFrame) -> pd.DataFrame:
     """Classify each item by average demand interval (ADI) and nonzero-demand CV².
 
