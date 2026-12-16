@@ -49,6 +49,8 @@ To compare a previously saved forecast, pass `--benchmark your_saved_forecasts.c
 
 ## Workbench and methods
 
+Seasonal residual ridge starts with last year's demand for the target month, $b$, and learns a correction in units, $\Delta$. Its forecast is $\hat y=\max(0,b+\Delta)$. If last June sold 80 units and the estimated correction is +12 units, the June forecast is **92 units**. The methods guide works through how the correction is learned and how trees, recurrent memory, and attention approach the same forecast. [Model explanations and equations](docs/methodology.md)
+
 - Use the [technical notebook](notebooks/monthly_demand_workbench.ipynb) to select lag and calendar features, tune Random Forest on chronological folds, and save a fitted model. [Notebook setup](docs/technical-workbench.md)
 - Install the optional attention model with `python -m pip install -e ".[app,transformer]"` and select **Transformer** in the app. The CLI also supports the optional LSTM.
 - Read the [methodology](docs/methodology.md) for equations, calibration and evaluation limits, the [research references](docs/references.md) for sources, or the [Random Forest tutorial](docs/random-forest-demo.md) for a worked example.

@@ -316,10 +316,14 @@ def main() -> None:
                               help="Last month and same month last year are always included as baselines.")
     with st.expander("How the models learn"):
         st.markdown(
-            "**Direct ridge** learns demand from the last 24 monthly quantities. "
-            "**Seasonal residual ridge** uses the same inputs to learn a correction to last year’s value. "
-            "**Random Forest** learns nonlinear relationships from lags and calendar features. "
-            "**SBA** models gaps between orders, and the optional **Transformer** learns from sequences."
+            "**Direct ridge** weights the last 24 monthly quantities. **Seasonal residual ridge** "
+            "uses those same inputs to estimate a correction Δ to last year's quantity b, both in units."
+        )
+        st.latex(r"\hat y=\max(0,\,b+\Delta)")
+        st.markdown(
+            "**Random Forest** averages decision trees. **SBA** estimates units per month from "
+            "order sizes and gaps. The **Transformer** learns which observed months to weight together. "
+            "[Read the model explanations and equations](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/blob/main/docs/methodology.md)"
         )
         st.markdown("[Explore three research experiments](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/blob/main/docs/research-experiments.md)")
     models = ["naive", "seasonal_naive", *selected]

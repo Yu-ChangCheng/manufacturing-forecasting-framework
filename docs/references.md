@@ -8,6 +8,14 @@ Breiman, L. (2001). Random Forests. *Machine Learning, 45*, 5–32. [https://doi
 
 This is the original Random Forest paper. The framework uses scikit-learn's `RandomForestRegressor` with lag, rolling-mean, item, and calendar features. The paper does not establish a particular accuracy level for this data or this implementation.
 
+## Ridge regression
+
+Hoerl, A. E., & Kennard, R. W. (1970). Ridge Regression: Biased Estimation for Nonorthogonal Problems. *Technometrics, 12*(1), 55–67. The app uses the squared-error objective with an L2 penalty and fits an unpenalized intercept. The direct and seasonal residual variants change the response supplied to the same estimator. [Original paper](https://doi.org/10.1080/00401706.1970.10488634) · [scikit-learn Ridge](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html)
+
+## Long short-term memory
+
+Hochreiter, S., & Schmidhuber, J. (1997). Long Short-Term Memory. *Neural Computation, 9*(8), 1735–1780. The paper introduced the recurrent memory architecture. The CLI uses the modern Keras LSTM layer with input, forget, and output gates. [Original paper](https://doi.org/10.1162/neco.1997.9.8.1735) · [Keras LSTM layer](https://keras.io/api/layers/recurrent_layers/lstm/)
+
 ## Transformer
 
 Vaswani, A., et al. (2017). Attention Is All You Need. *Advances in Neural Information Processing Systems, 30*. [Paper](https://papers.neurips.cc/paper_files/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html).

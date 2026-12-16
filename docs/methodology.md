@@ -1,12 +1,27 @@
-# Forecasting and evaluation methodology
+# Forecasting methods and evaluation
 
-This document defines the forecasts, time boundaries, and metrics used in this repository. The equations describe this implementation; the [research references](references.md) give the background for Random Forests, rolling-origin evaluation, forecast metrics, and the public dataset. The ±25% threshold is a project choice, not a claim made by those papers.
+Suppose a planner has sales through March and needs a June forecast. Every method receives the same cutoff and three-month lead time. What changes is how each turns the available history into a quantity.
+
+| Method | How it produces the June estimate | Where to try it |
+|---|---|---|
+| Last month | Carries March demand forward. | App, CLI, notebook |
+| Same month last year | Reuses last June's demand. | App, CLI, notebook |
+| Intermittent-demand SBA | Combines typical order size with the typical gap between orders. | App, CLI, notebook |
+| Direct ridge | Learns a weighted sum of the last 24 monthly quantities plus an intercept. | App, CLI |
+| Seasonal residual ridge | Starts from last June and learns how much to add or subtract. | App, CLI |
+| Random Forest | Averages estimates from trees trained on historical examples with similar features. | App, CLI, notebook |
+| LSTM | Reads demand in sequence, updating a learned memory each month. | CLI with the LSTM extra |
+| Transformer encoder | Learns how much weight to give each observed month when combining information across the window. | App, CLI, notebook with the Transformer extra |
 
 ## Forecast origin, target, and features
 
 Let $y_{i,t}$ be the observed nonnegative quantity for item $i$ in month $t$. An **origin** $o$ is the last month with known actuals. A **horizon** $h$ is 1–12 months, giving target month $o+h$. Only data dated at or before $o$ may enter a forecast for that target.
 
-The Random Forest feature vector $x_{i,o,h}$ contains an item identifier, target calendar month, horizon, selected lags, and rolling means. With `lag_1` defined as the most recent known quantity:
+## Random Forest
+
+A regression tree splits historical examples into groups using questions about their features. For example, a split on calendar month followed by a split on recent average demand can distinguish items with similar recent sales but different seasonal peaks. Each leaf estimates demand from its training examples. The forest averages trees trained on bootstrap samples, reducing dependence on any single partition. [Breiman (2001)](references.md#random-forests)
+
+The app and CLI feature vector $x_{i,o,h}$ contains an item identifier, target calendar month, horizon, selected lags, and rolling means. With `lag_1` defined as the most recent known quantity:
 
 $$
 \operatorname{lag}_{\ell}(i,o)=y_{i,o-\ell+1}, \qquad
@@ -19,23 +34,52 @@ $$
 \hat y_{i,o+h}=\max\!\left(0,\frac{1}{B}\sum_{b=1}^{B} T_b(x_{i,o,h})\right).
 $$
 
-The clip reflects a quantity that cannot be negative. The model receives no future actual quantity as a feature. The optional LSTM takes a 24-month sequence scaled by that window's mean and predicts a target-to-mean ratio for the chosen horizon; it is included as an experiment, not as the default recommendation.
+Here $T_b(x)$ is tree $b$'s estimate in units. The app and CLI fit 120 trees with at least two training examples per leaf. Because each leaf averages observed targets, a sustained rise above all previous demand levels is difficult for the forest to extrapolate. The notebook exposes the tree settings for experiments.
 
 ## Direct and seasonal residual ridge
 
 Both regressions use the same 24 consecutive observations per item, the same ridge penalty of one, and an unpenalized intercept. Each training window and its target are divided by the mean of the last 12 values in that window, with a minimum scale of one. Windows are pooled across items with complete histories at the origin. A training label is available only after its target month has been observed.
 
-Direct ridge predicts normalized demand. Seasonal residual ridge predicts the normalized difference from the same calendar month one year before the target. At prediction time the latter adds the seasonal value back, and both models restore the original scale and clip negative estimates to zero. The [research guide](research-experiments.md) includes a side-by-side comparison on matched observations.
+Let $s_j$ be the scale of training window $j$, $x_j$ its 24 quantities divided by $s_j$, and $y_j$ the observed target in units. Choose a starting forecast $b_j$ in units. **Direct ridge** sets $b_j=0$. **Seasonal residual ridge** sets $b_j$ to the quantity from the same calendar month one year before the target. Each model fits its own intercept $a$ and lag weights $w$ by minimizing
+
+$$
+\sum_j \left(\frac{y_j-b_j}{s_j}-a-w^\top x_j\right)^2
++ \lambda \lVert w\rVert_2^2,\qquad \lambda=1.
+$$
+
+The penalty shrinks the lag weights, which helps when neighboring months carry similar information. With a new window $x$, scale $s$, and starting forecast $b$, the forecast in units is $\hat y=\max(0,b+s(a+w^\top x))$. For example, if last June sold 80 units, the scale is 100 units, and the fitted residual model predicts a normalized correction of 0.12, the June estimate is **92 units**. This example illustrates the arithmetic. The research guide reports measured results for both versions. [Ridge regression](references.md#ridge-regression) · [Side-by-side experiment](research-experiments.md)
+
+## Long short-term memory (LSTM)
+
+The LSTM reads the 24 observed quantities in order. At each month $t$, learned gates decide how much previous memory to retain and how much new information to write. Its central update is
+
+$$
+c_t=f_t\odot c_{t-1}+i_t\odot g_t.
+$$
+
+Here $c_t$ is the memory vector, $f_t$ and $i_t$ are forget and input gates with values between zero and one, $g_t$ is candidate content, and $\odot$ denotes elementwise multiplication. A spike can therefore affect memory differently from a sustained increase. An output gate controls how much of the updated memory appears in the hidden state. [LSTM paper and Keras layer](references.md#long-short-term-memory)
+
+The CLI divides each window by its 24-month mean (floored at one unit) and feeds it to a 24-unit LSTM. A linear layer maps the final hidden state to a forecast-to-scale ratio. Training minimizes mean squared error on that ratio. Prediction restores units and clips at zero. The CLI requires at least 24 labeled windows pooled across items and defaults to 15 training epochs.
 
 ## Transformer encoder
 
 Each input month contributes four features: demand divided by the known window's mean (floored at 1), sine and cosine of the calendar month, and relative position in the window. The app and CLI use 24 months. The technical notebook uses the lookback selected for the forest so both models can score the same rows. A shared encoder learns across items from one training example per historical window.
 
-A projection feeds one multi-head self-attention block with residual connections, normalization, and a feed-forward layer. The last encoded token reads from the full known window. It predicts the target quantity divided by the input scale, using mean squared error on this ratio during training. The forecast restores the original scale and floors the result at zero. The model fits one horizon at a time, and every training target must already be observed at the cutoff. [Vaswani et al. (2017)](references.md#transformer)
+A learned projection maps each month's features to a vector. In one attention head, the rows of $Q$, $K$, and $V$ are learned query, key, and value vectors for the observed months. The head computes
+
+$$
+\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V.
+$$
+
+The dot products measure how well one month's query matches each month's key. Dividing by the square root of the key dimension $d_k$ sets the scale. Row-wise softmax turns the scores into weights that sum to one. Each output is a weighted combination of the value vectors, giving the encoder a way to use a distant seasonal peak alongside recent demand. [Vaswani et al. (2017)](references.md#transformer)
+
+The default encoder uses four heads and a 32-dimensional representation. Residual connections, normalization, and a feed-forward layer refine the representations. A linear layer reads the last encoded month and predicts normalized target demand. Training minimizes mean squared error on that ratio. Prediction restores units and clips at zero. The encoder can attend across the entire input because all input months have already been observed at the forecast origin.
 
 ## Baselines
 
-The **last-month** baseline repeats $y_{i,o}$. For horizons up to 12 months, the **same-month-last-year** baseline uses $y_{i,o+h-12}$. The **Syntetos–Boylan approximation (SBA)** separately smooths positive demand sizes and the intervals between them, then applies the factor $1-\alpha/2$ to Croston's ratio. It is useful as an intermittent-demand benchmark and remains constant across forecast horizons. These are forecasts available at origin $o$. A complex model is useful only if it improves a relevant out-of-sample comparison with such baselines.
+The **last-month** forecast is $y_{i,o}$. It asks what would happen if the current level persisted. The **same-month-last-year** forecast is $y_{i,o+h-12}$ for the supported horizons of one through twelve months. It asks what would happen if the annual pattern repeated.
+
+**Syntetos–Boylan approximation (SBA).** A spare part may sell in batches separated by months of zero demand. Whenever a positive sale occurs, SBA updates its smoothed size $z$ in units and smoothed interval $p$ in months. It estimates monthly demand as $\hat y=(1-\alpha/2)z/p$. With the default $\alpha=0.1$, a smoothed order size of 20 units and an interval of four months give **4.75 units per month**. The same rate applies at each horizon. An all-zero history returns zero. [Syntetos and Boylan (2005)](references.md#intermittent-demand)
 
 ## Demand-pattern profile
 
