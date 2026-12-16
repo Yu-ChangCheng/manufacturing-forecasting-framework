@@ -49,6 +49,9 @@ def workspace(forecast, pilot):
             if action.button("View result"):
                 st.session_state.forecast_intent = "results"
                 st.switch_page(forecast)
+    if st.button("Explore the public car-parts replay", icon=":material/insights:"):
+        st.session_state.pilot_source = "Explore public replay"
+        st.switch_page(pilot)
     st.caption("[Getting started](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/blob/main/docs/getting-started.md)"
                "   ·   [Model notebook](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/blob/main/notebooks/monthly_demand_workbench.ipynb)"
                "   ·   [Forecast troubleshooting](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework#forecast-troubleshooting)")

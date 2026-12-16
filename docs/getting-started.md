@@ -99,6 +99,30 @@ Save the report from **Model comparison**, historical predictions from **Past fo
 
 For private company data, run the app on a trusted local computer with approval to use the data. Keep the original file and downloaded results out of the public Git repository. Hosting the app on a shared server changes who may have access to uploaded information.
 
+## Review several months together
+
+Choose **Pilot review → Compare saved months**. Select one reviewed CSV per target month, using the same two methods, lead time and unit of measure across the same operation. If a sheet has been edited, choose its latest copy. The reviewer rejects overlapping months and mixed method pairs or leads. It recomputes errors from the saved forecasts and entered outcomes.
+
+Each bar compares forecasts on paired items within a month. Only months with an actual for every listed item contribute to the headline. If the item mix changes or a month is missing, interpret the sequence accordingly. A zero actual is counted. A blank stays pending. **Download monthly results** includes over- and underforecast units, completion counts, and any fully reported rush-order and closing-stock totals for the individual month. Closing stock is a point-in-time quantity.
+
+To try this without private data, choose **Explore public replay** in Pilot review. Change the reference to **Always zero** and the challenger to **Direct ridge**. Open **What if forecasting too low matters more?** and change the weight from 1 to 3. [Read the public replay](car-parts-replay/README.md)
+
+## Forecast troubleshooting
+
+**The model has a high R². Why would I keep last year's forecast for one product?** A model can distinguish a high-volume product from a low-volume one and still miss the seasonal swings that matter to a buyer. On the six-item demo, the forest leads across the portfolio. For DEMO-01, last year's forecast follows demand more closely and misses by **38 cases** across six months, compared with **82** for the forest. Open **Past forecasts**, pick your item, then expand **Inspect this item's R² and unusual misses**.
+
+![Six-month packaging example. The forest leads on pooled R², while last year's forecast leads for DEMO-01 on both R² and total absolute error.](r2-product-comparison.png)
+
+**One month missed badly. Should I retrain?** Start with the miss in units. The **error z-score** shows how far that miss was from this item's usual signed error for the same method and lead time. Check the order ledger for a promotion, delayed shipment, stockout or unit change. A one-off event may call for a dated planner override. A repeated shift deserves a new comparison using later orders.
+
+**Can a z-score near zero hide a problem?** Yes. Suppose the model usually forecasts 15 to 25 cases too few, averaging 20. The next time it underestimates demand by 20 cases, the error z-score is zero. Look at the signed errors in cases and the **Bias (%)** column to see the recurring shortfall.
+
+**Why is my score blank or negative?** R² needs variation in the actual quantities. With flat sales, compare misses in units. A negative R² means the forecasts had more squared error than the average actual quantity over the scored period. That average is known only afterward. A blank z-score means the app lacks five eligible prior errors or those errors were all identical. [Formulas and worked example](methodology.md#reading-the-two-scores)
+
+**Our test looked great. Why did the next order disappoint?** Recreate the day the purchase order was due. Use the lead time the buyer actually had. Remove any inputs learned later, including revised sales estimates. Compare the methods on the same products and months. If you chose settings after seeing the test results, save the new forecast now and check it against fresh orders. [Run a purchasing pilot](../README.md#try-a-purchasing-pilot)
+
+**Sales dropped to zero. Should I enter zero demand?** Ask whether the customer could actually buy the part that month. A confirmed month with no demand can be recorded as zero. A stockout or a missing transaction file needs investigation. Filling either with zero can teach the model that demand disappeared.
+
 ## Common problems
 
 | Message | What to do |

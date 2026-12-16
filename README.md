@@ -1,145 +1,73 @@
 # Demand Forecast Lab
 
 [![CI](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/actions/workflows/ci.yml)
-![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)
 [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-A buyer forecasts 120 cartons. There are 30 in stock and 20 due. **How many should she buy? And if the truck runs late, is rush freight worth it?**
+A packaging buyer forecasts demand of 120 cartons next month. There are 30 on the shelf and 20 due from a supplier. She orders 70. **If the supplier runs late, what is it worth paying to get those 20 cartons on time?**
 
-Demand Forecast Lab lets you replay past orders, compare forecasting methods and test a purchasing decision on your own monthly data.
+Demand Forecast Lab helps manufacturing teams turn a sales spreadsheet into a decision they can check. Compare a model with your current forecast, test a late delivery, then come back after the month closes and see how the forecasts held up.
 
-[Run the app](#start-here-guided-local-app) · [Choose a forecast](#which-forecast-should-i-try) · [Test an order](#try-a-purchasing-pilot) · [Use your data](#train-on-your-own-data) · [Run the notebook](notebooks/monthly_demand_workbench.ipynb)
-
-![Five scenes follow six fictional products from the packing line to a decision. The forest leads overall. For DEMO-01, last year's rule misses by 44 fewer cases.](docs/packing-line-story.gif)
-
-## How many cases did the model miss?
-
-$$
-G_i = \sum_{t\in T_i}\bigl(\lvert y_{it}-b_{it}\rvert - \lvert y_{it}-\hat y_{it}\rvert\bigr)
-$$
-
-For item $i$ in the test months $T_i$, compare actual sales $y$ with the same-month-last-year baseline $b$ and the model forecast $\hat y$. **A positive $G_i$ means the model reduced absolute error.** If the data are in cases, the answer is in cases.
-
-## Which forecast should I try?
-
-You need to know **what you order, how much you sold each month, and how far ahead you must decide**. The app can handle the model choice. From **Workspace**, choose **Run seasonal demo** to see a complete comparison. Use **New forecast** to change the data, lead time or methods. Your answer appears under **Which forecast should I try?**
-
-| With the default settings | What the app picked on the earlier months | What happened in the three later months |
-|---|---|---|
-| Six fictional packaging items | **Direct ridge** uses the recent sales history to adjust for changes in demand. Its comparison was the same month last year. | **347 units** of total absolute error versus **465** for last year’s rule. The challenger missed by fewer units in **3 of 3** months. |
-| Five items from the public car-parts sample | **Intermittent-demand SBA** estimates how large orders are and how far apart they arrive. Its comparison was the last observed month. | **8.2 units** of total absolute error versus **12.0** for last month’s rule. It improved **3 of 3** months, a small difference worth tracking over a longer period. |
-
-Both runs forecast one month ahead. The app uses earlier results to choose a challenger and then checks it on later months that played no part in that choice. A pilot requires a smaller total miss **and** wins in a majority of the later months, as well as a lead in the earlier comparison. If the gains fail to repeat, the app recommends keeping the reference. If you supply your team’s saved forecasts, those become the reference. [Try both datasets](docs/getting-started.md) · [Car-parts data and limitations](docs/public-data.md)
-
-**Did one good month carry the result?** In the packaging demo, October accounts for about 82 of the 118 units of improvement. Leave October out and direct ridge still misses by **36 fewer units** across November and December. The app runs this check whenever the challenger reduces total error. The buyer can then try the pair on the next real order.
+**[See a year of public results](docs/car-parts-replay/README.md)** · **[Run the local app](#start-here-guided-local-app)** · **[Try your data in the notebook](notebooks/monthly_demand_workbench.ipynb)**
 
 ## Try a purchasing pilot
 
-![Six scenes follow a carton buyer from a demand forecast through a smaller order, a late delivery and the break-even freight quote.](docs/purchasing-pilot-story.gif)
+![Six scenes take a buyer from the carton forecast to an order, a delayed shipment and a break-even freight quote.](docs/purchasing-pilot-story.gif)
 
-**Try it in the app:** Open **Pilot review → Try the fictional example → Order check**. Carton A has a saved forecast of 120 and demand of 116. Test four purchasing choices against that same demand.
+In this fictional order, demand closes at 116. Without the receipt the buyer is **16 cartons short**. Waiting costs $128 at the assumed $8 per unit short. Rushing the receipt costs $60 in extra freight plus $8 to carry the four cartons left. **At $3 a carton, expedite. At $6, the two options tie. At $7, wait.** In **Pilot review → Try the fictional example**, change the quote or the demand and watch the decision move. [See the cost breakdown](docs/order-cost-comparison.png)
 
-| Carton A · one order cycle | Buy | Left | Short | Modeled cost |
-|---|---:|---:|---:|---:|
-| Buy the full forecast | 120 | 54 | 0 | $108 |
-| Count stock and receipts first | 70 | 4 | 0 | $8 |
-| Keep the 70-unit order when the 20-unit receipt slips | 70 | 0 | 16 | $128 |
-| Expedite the 20 delayed cartons | 70 | 4 | 0 | $68 |
+$$
+C = h\,\max(A-D,0) + p\,\max(D-A,0) + eE
+$$
 
-**Try changing the quote.** At $3 per expedited carton, rushing costs $60 less than waiting. At $6 the two choices tie. At $7 waiting costs $20 less. This fictional scenario assigns $2 per carton left and $8 per carton short. [View the four cost bars](docs/order-cost-comparison.png) · [Change the inputs](docs/getting-started.md#test-an-order) · [See the calculation](docs/methodology.md#single-cycle-order-cost)
+For the target month, $A$ is supply available on time, $D$ is demand and $E$ is the quantity expedited. Enter your own rates for stock left ($h$), unmet demand ($p$) and extra freight ($e$). The comparison covers one order cycle. [Order assumptions and formulas](docs/methodology.md#single-cycle-order-cost)
 
-## What the planner discovers
+## Which forecast should I try?
 
-To replay the opening story, keep the default six forecast dates and a one-month lead. Random Forest reduced the overall miss, yet **only two of the six items improved**.
+Start with the rule your team uses today. In **Run seasonal demo**, the app chooses a challenger using earlier months, then checks it on later ones. If you have your sales team's dated forecasts, use those as the reference. Check the item you're about to order: one model can win overall and still lose on that item.
 
-| Across the six test months | Same month last year | Random Forest | Error reduction |
-|---|---:|---:|---:|
-| All six items | 812 units | 734 units | +78 units |
-| DEMO-01 | 38 units | 82 units | −44 units |
+![Five scenes show how a Random Forest reduces total error across six fictional products but last year's rule forecasts DEMO-01 more closely.](docs/packing-line-story.gif)
 
-*Absolute errors, rounded to whole units.* For DEMO-01, the planner has a reason to keep the seasonal rule in the next trial. Across the portfolio, the forest merits a closer look. That distinction is easy to miss in a single accuracy score. The notebook shows the same actual-demand line in every model panel so you can see when each method missed. [View the eight-model chart](docs/planning-demo-forecasts.png) · [Reproduce the comparison](notebooks/monthly_demand_workbench.ipynb)
-
-## Forecast troubleshooting
-
-**The model has a high R². Why would I keep last year's forecast for one product?** A model can distinguish a high-volume product from a low-volume one and still miss the seasonal swings that matter to a buyer. On the six-item demo, the forest leads across the portfolio. For DEMO-01, last year's forecast follows demand more closely and misses by **38 cases** across six months, compared with **82** for the forest. Open **Past forecasts**, pick your item, then expand **Inspect this item's R² and unusual misses**.
-
-![Six-month packaging example. The forest leads on pooled R², while last year's forecast leads for DEMO-01 on both R² and total absolute error.](docs/r2-product-comparison.png)
-
-**One month missed badly. Should I retrain?** Start with the miss in units. The **error z-score** shows how far that miss was from this item's usual signed error for the same method and lead time. Check the order ledger for a promotion, delayed shipment, stockout or unit change. A one-off event may call for a dated planner override. A repeated shift deserves a new comparison using later orders.
-
-**Can a z-score near zero hide a problem?** Yes. Suppose the model usually forecasts 15 to 25 cases too few, averaging 20. The next time it underestimates demand by 20 cases, the error z-score is zero. Look at the signed errors in cases and the **Bias (%)** column to see the recurring shortfall.
-
-**Why is my score blank or negative?** R² needs variation in the actual quantities. With flat sales, compare misses in units. A negative R² means the forecasts had more squared error than the average actual quantity over the scored period. That average is known only afterward. A blank z-score means the app lacks five eligible prior errors or those errors were all identical. [Formulas and worked example](docs/methodology.md#reading-the-two-scores)
-
-**Our test looked great. Why did the next order disappoint?** Recreate the day the purchase order was due. Use the lead time the buyer actually had. Remove any inputs learned later, including revised sales estimates. Compare the methods on the same products and months. If you chose settings after seeing the test results, save the new forecast now and check it against fresh orders. [Run a purchasing pilot](#try-a-purchasing-pilot)
-
-**Sales dropped to zero. Should I enter zero demand?** Ask whether the customer could actually buy the part that month. A confirmed month with no demand can be recorded as zero. A stockout or a missing transaction file needs investigation. Filling either with zero can teach the model that demand disappeared.
-
-## Follow one decision tree
-
-At the end of September, the packing team has to estimate October demand for DEMO-04. Last October it sold 265 units. A decision tree looks for past examples with similar seasonal sales and recent demand, then uses the quantities that followed to estimate October orders.
-
-![Animated path through one fitted regression tree for fictional product DEMO-04. Historical sales lead to a leaf estimate of 171 units. Averaging 120 trees gives 186.1 units for October.](docs/decision-tree-tour.gif)
-
-The animation follows four actual splits in tree 118 of the demo’s 120-tree forest. Its leaf estimates **171 units**. Across the full forest the estimate is **186.1 units**. When October closes at **164 units**, the forest misses by **22.1 units**, compared with **101 units** for the seasonal rule. That is one fictional product-month. The six-item results above show why the same check matters for every product.
-
-## Why forecast quality matters on the factory floor
-
-NIST reports that roughly **91% of U.S. manufacturing establishments have fewer than 100 employees**. For a plant where the buyer also manages inventory, a forecasting tool has to fit into the time between receiving orders and committing to the next run. This lab starts with a spreadsheet the buyer already understands and gives them a forecast they can challenge in cases or parts. [NIST Manufacturing Extension Partnership](https://www.nist.gov/blogs/manufacturing-innovation-blog/manufacturers-identify-top-challenges-they-expect-face)
-
-- **Food production.** A condiment manufacturer in Thailand used sales-team forecasts to plan production. For one product, its existing method had a **10.14% mean absolute percentage error** on the test set. A hybrid time-series and neural-network model recorded **5.15%**. That product-level comparison is a useful starting point for a packaging team deciding where to trial a different forecast. [Phumchusri & Sirimak, 2024, Table 3](https://www.ijml.org/vol14/IJML-V14N1-1149.pdf)
-- **Automotive components.** An engine-component supplier needed monthly demand estimates **six weeks in advance**. In its published comparison, a random forest had a **mean absolute scaled error of 0.29**, versus **0.88** for a three-month moving average. Lower values indicate smaller scaled errors. The lead time matters because a forecast must arrive while buyers can still change an order. [Automotive OEM Demand Forecasting, 2021, Table 6](https://www.mdpi.com/2076-3417/11/15/6787)
-
-Those studies evaluated their own models and manufacturers. Demand Forecast Lab gives another plant a way to run that test with its own sales history before changing purchasing practice. To measure operational impact, a team can pilot selected items and record forecast misses alongside excess packaging, expedited orders and stockouts.
+**A test on public data.** Across 2,674 spare parts and 12 monthly decisions, direct ridge missed by about **276 fewer units** than repeating last month. It won **7 of 12 months**. Forecasting zero every time produced the smallest total absolute error, yet missed every unit sold. For a parts planner, what it costs to forecast too low can change which method is worth piloting. [Inspect the full replay, chart and downloadable forecasts](docs/car-parts-replay/README.md)
 
 ## Start here: guided local app
 
-On Windows, install Python 3.11 or newer and double-click **START_APP.bat**. It installs the app on first use and opens it in your browser. [Windows launcher](START_APP.bat) · [Setup and troubleshooting](docs/getting-started.md)
+Download and extract the [repository ZIP](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/archive/refs/heads/main.zip). On Windows with Python 3.11 or newer, double-click **START_APP.bat**. The first run installs the app and opens it in your browser. On macOS or Linux, run these commands in a Python environment from the extracted folder:
 
-![Seven highlighted steps in the app. Run the demo, check stock, save a forecast and test the carton pilot at two different freight quotes.](docs/forecasting-app-tour.gif)
-
-| At the planning meeting | In the app |
-|---|---|
-| **Replay the last six decisions.** What could we have known when we ordered? | Select **Run seasonal demo** on the workspace. It runs the one-month-ahead comparison on six past dates. |
-| **Check the portfolio.** Was the improvement consistent across months? | Open **Model comparison**. Read the weighted error (WAPE), then inspect **Error over time** for the months behind the ranking. |
-| **Investigate an exception.** Why stick with last year’s number for DEMO-01? | Open **Error analysis**, choose **Random Forest**, and find DEMO-01 in the item table. In **Past forecasts**, select that item to see the misses against actual demand. |
-| **Price a late delivery.** Is expediting worth the quote? | Open **Order check**. Select the forecast, enter stock and incoming receipts, then change the freight rate. |
-| **Record the next decision.** What will we check when orders close? | Open **Future forecast → Save a pilot** to follow the pair into the next order cycle. **Download forecast CSV** also exports estimates from every method. |
-
-<details>
-<summary>Launch manually from PowerShell</summary>
-
-From the repository root, run
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[app]"
-.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```sh
+python -m pip install -e ".[app]"
+python -m streamlit run streamlit_app.py
 ```
 
-Press `Ctrl+C` in PowerShell to stop the app.
+| What you want to do | Where to go |
+|---|---|
+| Try a forecast with no setup decisions | **Workspace → Run seasonal demo** |
+| See where a model wins and loses over a year | **Workspace → Explore the public car-parts replay** |
+| Check inventory and a supplier quote | **Forecast results → Order check** |
+| Record an upcoming decision | **Future forecast → Save a pilot** before demand is known |
+| Check whether the gains lasted | **Pilot review → Compare saved months** and open one reviewed sheet per month |
+
+<details>
+<summary>Watch the seven-step app tour</summary>
+
+![Highlighted controls in the app show how to run a forecast, account for stock, save a pilot and compare freight quotes.](docs/forecasting-app-tour.gif)
 
 </details>
 
 ## Train on your own data
 
-Start with one product family and the lead time of a real decision. In **Use my own file**, map your date, item ID, and quantity columns from a CSV or the first sheet of an Excel workbook. If your rows are shipments, select transaction aggregation to sum them by item and month. Check missing months before filling zeros. A month with no recorded shipments during a stockout can understate demand. Files are processed locally when you run the app on your computer. [Data preparation guide](docs/getting-started.md)
+Bring a CSV or Excel sheet with a date, an item and a quantity. Start with one product family in a common unit, such as cartons. Choose **Use my own file**, map the columns and set the lead time to the month when you actually have to place the order. If a stockout prevented sales, investigate the missing demand before recording a zero. Files stay on your computer when you run the app locally. [Walk through data preparation](docs/getting-started.md) · [Example CSV](examples/synthetic_rf_demo.csv)
 
-If your sales team already saves forecasts, use those as another benchmark. The framework matches the item, forecast date and target month before scoring. For a command-line example, run the following from the repository root.
+## Forecast troubleshooting
 
-```sh
-python -m pip install -e .
-mfg-forecast backtest --data examples/hf_car_parts_sample.csv --horizon 3 --origins 6 --models seasonal_naive,ridge,seasonal_ridge,random_forest
-```
+If one month drives the result, inspect the gain after leaving that month out. If R² is high but one item keeps running short, check its signed errors in units. To track what happens next, save both forecasts before you order and record actual demand, rush orders and closing stock when the month ends. [Troubleshooting Q&A](docs/getting-started.md#forecast-troubleshooting) · [How to review several months](docs/getting-started.md#review-several-months-together)
 
-Replace the example path with monthly data containing `month,item_id,quantity`, using the first day of each month. Add `--benchmark your_saved_forecasts.csv` to compare an archived forecast, or use `mfg-forecast forecast` to generate estimates from the latest history.
+## Explore the models
 
-## Follow the evidence further
+| To understand… | Open |
+|---|---|
+| How a tree turns past sales into a forecast | [Animated decision tree](docs/decision-tree-tour.gif) and [worked example](docs/random-forest-demo.md) |
+| How methods perform on the same item-months | [Planning notebook with formulas and visual comparisons](notebooks/monthly_demand_workbench.ipynb) |
+| How to select features, tune and save a Random Forest | [Advanced workbench](notebooks/random_forest_workbench.ipynb) |
+| How the lead time changes the model ranking | [Reproducible experiments](docs/research-experiments.md) and [manufacturing studies and method references](docs/references.md) |
 
-- **See what each model learns.** Seasonal residual ridge starts with last year’s quantity $b$ and learns a correction $\Delta$ in units, giving $\hat y=\max(0,b+\Delta)$. An 80-case starting forecast and a +12-case correction yield 92 cases. The planning notebook puts each model’s formula beside runnable code and checks that removing later sales leaves the earliest forest predictions unchanged. [Planning notebook](notebooks/monthly_demand_workbench.ipynb) · [Methods and papers](docs/methodology.md)
-- **Test the lead time that matters.** On the public car-parts sample, direct ridge had the lowest WAPE of four tested methods one month ahead. Random Forest led at three and six months on the same target item-months. Reproduce the comparison with `python scripts/compare_horizons.py --data examples/hf_car_parts_sample.csv`. [Research experiments](docs/research-experiments.md) · [Data provenance](docs/public-data.md)
-- **Tune and save a model.** The advanced notebook lets you change lag features, tune Random Forest on earlier time periods, and save a reloadable model. Install `.[notebook,transformer]` for the planning notebook’s full eight-model run, including LSTM and Transformer. [Advanced workbench](notebooks/random_forest_workbench.ipynb) · [Notebook setup](docs/technical-workbench.md)
-
-## License and verification
-
-The code is distributed under the MIT license. To run the tests, install `python -m pip install -e ".[test]"` and run `python -m pytest -q tests`. [License](LICENSE) · [Cite the software](CITATION.cff) · [Research references](docs/references.md)
+Software is licensed under MIT. The public car-parts data has separate attribution. [Software license](LICENSE) · [Data provenance](docs/public-data.md) · [Cite the software](CITATION.cff)

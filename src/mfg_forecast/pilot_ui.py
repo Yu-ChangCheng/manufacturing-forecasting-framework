@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from .pilot_history_ui import review_history
 from .pilot import OUTCOMES, pilot_sheet, read_pilot, score_pilot
 from .order_ui import order_check
 from .selection import ModelCheck
@@ -52,7 +53,11 @@ def save_pilot(future: pd.DataFrame, check: ModelCheck, names: dict[str, str], s
 def review_pilot(example: Path, names: dict[str, str]) -> None:
     st.html('<h1 class="route-title">Pilot review</h1>'
             '<p class="route-intro">Open the sheet you saved before ordering and check how each estimate held up.</p>')
-    source = st.radio("Pilot sheet", ["Try the fictional example", "Open my sheet"], horizontal=True)
+    source = st.radio("Pilot sheet", ["Try the fictional example", "Open my sheet", "Compare saved months",
+                                      "Explore public replay"], horizontal=True, key="pilot_source")
+    if source in {"Compare saved months", "Explore public replay"}:
+        review_history(example, source == "Explore public replay", names)
+        return
     if source == "Open my sheet":
         upload = st.file_uploader("Open the pilot sheet or a previously saved review", type=["csv"])
         if upload is None:

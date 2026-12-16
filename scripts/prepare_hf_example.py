@@ -21,7 +21,8 @@ SOURCE_URL = (
 SOURCE_SHA256 = "4308d4c75319f14ea3cfd853f5e7805d2f0c2eeb9a9a77e3ff517a8979c0a4f7"
 
 
-def convert(source: Path, output: Path, count: int = 5) -> pd.DataFrame:
+def source_history(source: Path, count: int | None = None) -> pd.DataFrame:
+    """Read the pinned archive, optionally retaining the busiest series for the small demo."""
     content = source.read_bytes()
     if hashlib.sha256(content).hexdigest() != SOURCE_SHA256:
         raise ValueError("Source checksum differs from the reviewed Hugging Face version")
@@ -32,22 +33,23 @@ def convert(source: Path, output: Path, count: int = 5) -> pd.DataFrame:
         name, start, values = line.split(":", 2)
         quantities = [float(value) for value in values.split(",")]
         series.append((name, pd.Timestamp(start.split(" ")[0]), quantities))
-    if not series or count < 1 or count > len(series):
-        raise ValueError("Invalid source or requested item count")
-
-    # Pick busy series for an easier chart, without looking at any model results.
-    selected = sorted(
-        series,
-        key=lambda row: (-sum(q > 0 for q in row[2]), -sum(row[2]), row[0]),
-    )[:count]
+    if count is not None:
+        if count < 1 or count > len(series):
+            raise ValueError("Invalid requested item count")
+        series = sorted(series, key=lambda row: (-sum(q > 0 for q in row[2]), -sum(row[2]), row[0]))[:count]
     rows = []
-    for name, start, quantities in selected:
+    for name, start, quantities in series:
         for month, quantity in zip(pd.date_range(start, periods=len(quantities), freq="MS"), quantities):
             rows.append((month.strftime("%Y-%m-%d"), name, quantity))
     example = pd.DataFrame(rows, columns=["month", "item_id", "quantity"])
     example = example.sort_values(["item_id", "month"])
     if example["quantity"].mod(1).eq(0).all():
         example["quantity"] = example["quantity"].astype(int)
+    return example
+
+
+def convert(source: Path, output: Path, count: int = 5) -> pd.DataFrame:
+    example = source_history(source, count)
     output.parent.mkdir(parents=True, exist_ok=True)
     example.to_csv(output, index=False)
     return example

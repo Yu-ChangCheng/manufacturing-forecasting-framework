@@ -58,10 +58,19 @@ This review explains limitations of common error measures and proposes MASE. We 
 
 Godahewa, R., Bergmeir, C., Webb, G. I., Hyndman, R. J., & Montero-Manso, P. (2021). Monash Time Series Forecasting Archive. *NeurIPS Datasets and Benchmarks 2021*. [Paper](https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/file/eddea82ad2755b24c4e168c5fc2ebd40-Paper-round2.pdf).
 
-The archive includes the Car Parts Sales dataset. This repository contains only a selected five-series teaching subset prepared from its [Hugging Face copy and data card](public-data.md); see that page for transformation notes and license details. The paper documents the archive, not our demo's model performance.
+The archive includes the Car Parts Sales dataset. This repository contains a five-series teaching subset and a separate [full-archive replay](car-parts-replay/README.md) prepared from its [Hugging Face copy and data card](public-data.md), which includes transformation notes and license details. The paper documents the archive, not our demo's model performance.
 
 ## Implementation tutorial
 
 scikit-learn developers. [Lagged features for time series forecasting](https://scikit-learn.org/stable/auto_examples/applications/plot_time_series_lagged_features.html). Accessed 2026-10-07.
 
 This official example illustrates lag construction and the need for a time-aware evaluation. Its model and exact split differ from ours; our own code and [methodology](methodology.md) define this repository's behavior.
+
+## Why forecast quality matters on the factory floor
+
+NIST reports that roughly **91% of U.S. manufacturing establishments have fewer than 100 employees**. For a plant where the buyer also manages inventory, a forecasting tool has to fit into the time between receiving orders and committing to the next run. This lab starts with a spreadsheet the buyer already understands and gives them a forecast they can challenge in cases or parts. [NIST Manufacturing Extension Partnership](https://www.nist.gov/blogs/manufacturing-innovation-blog/manufacturers-identify-top-challenges-they-expect-face)
+
+- **Food production.** A condiment manufacturer in Thailand used sales-team forecasts to plan production. For one product, its existing method had a **10.14% mean absolute percentage error** on the test set. A hybrid time-series and neural-network model recorded **5.15%**. That product-level comparison is a useful starting point for a packaging team deciding where to trial a different forecast. [Phumchusri & Sirimak, 2024, Table 3](https://www.ijml.org/vol14/IJML-V14N1-1149.pdf)
+- **Automotive components.** An engine-component supplier needed monthly demand estimates **six weeks in advance**. In its published comparison, a random forest had a **mean absolute scaled error of 0.29**, versus **0.88** for a three-month moving average. Lower values indicate smaller scaled errors. The lead time matters because a forecast must arrive while buyers can still change an order. [Automotive OEM Demand Forecasting, 2021, Table 6](https://www.mdpi.com/2076-3417/11/15/6787)
+
+Those studies evaluated their own models and manufacturers. Demand Forecast Lab gives another plant a way to run that test with its own sales history before changing purchasing practice. To measure operational impact, a team can pilot selected items and record forecast misses alongside excess packaging, expedited orders and stockouts.

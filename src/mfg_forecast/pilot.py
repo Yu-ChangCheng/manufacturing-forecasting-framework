@@ -50,7 +50,7 @@ def read_pilot(frame: pd.DataFrame) -> pd.DataFrame:
             or sheet["reference_method"].iat[0] == sheet["challenger_method"].iat[0]):
         raise ValueError("Use the same two distinct methods for every item in the sheet.")
     for col in ["reference_qty", "challenger_qty", "order_qty", *OUTCOMES]:
-        values = sheet[col].replace(r"^\s*$", np.nan, regex=True)
+        values = sheet[col].astype("string").str.strip().replace("", pd.NA)
         numeric = pd.to_numeric(values, errors="coerce").astype(float)
         if (values.notna() & ~np.isfinite(numeric)).any() or numeric.lt(0).any():
             raise ValueError(f"Use finite, nonnegative numbers in {col}.")
@@ -68,3 +68,35 @@ def score_pilot(frame: pd.DataFrame) -> pd.DataFrame:
         sheet[f"{method}_error"] = (sheet[f"{method}_qty"] - sheet["actual_qty"]).abs()
     sheet["error_reduction"] = sheet["reference_error"] - sheet["challenger_error"]
     return sheet
+
+
+def summarize_cycles(sheets) -> pd.DataFrame:
+    """Compare one saved sheet per target month. Keep partial rows visible for follow-up."""
+    months = []
+    for sheet in sheets:
+        rows = score_pilot(sheet)
+        first = rows.iloc[0]
+        horizon = pd.Period(first.target_month, freq="M").ordinal - pd.Period(first.origin_month, freq="M").ordinal
+        scored = rows.dropna(subset=["actual_qty"])
+        result = dict(target_month=first.target_month, data_source=first.data_source, lead_months=horizon,
+                      reference=first.reference_method, challenger=first.challenger_method,
+                      items=len(rows), scored=len(scored))
+        for role in ("reference", "challenger"):
+            error = scored[f"{role}_qty"] - scored.actual_qty
+            result[f"{role}_over"] = error.clip(lower=0).sum(min_count=1)
+            result[f"{role}_under"] = (-error).clip(lower=0).sum(min_count=1)
+            result[f"{role}_error"] = scored[f"{role}_error"].sum(min_count=1)
+        for field in ("rush_orders", "closing_stock"):
+            result[field + "_reported"] = rows[field].count()
+            result[field] = rows[field].sum(min_count=len(rows))
+        months.append(result)
+    if not months:
+        raise ValueError("Choose at least one saved month.")
+    monthly = pd.DataFrame(months).sort_values("target_month").reset_index(drop=True)
+    if monthly.target_month.duplicated().any():
+        raise ValueError("Two sheets cover the same target month. Choose the latest review for each month.")
+    if len(monthly[["reference", "challenger", "lead_months"]].drop_duplicates()) != 1:
+        raise ValueError("Compare sheets with the same two methods in the same roles and the same forecast lead.")
+    monthly["units_avoided"] = monthly.reference_error - monthly.challenger_error
+    monthly["complete"] = monthly.scored == monthly["items"]
+    return monthly
