@@ -1,6 +1,7 @@
 """Local Streamlit views for saving and checking a purchasing pilot."""
 
 from hashlib import sha256
+from html import escape
 from io import BytesIO
 from pathlib import Path
 
@@ -44,11 +45,12 @@ def save_pilot(future: pd.DataFrame, check: ModelCheck, names: dict[str, str], s
     date = sheet["target_month"].iat[0][:7]
     st.download_button("Download pilot sheet", sheet.to_csv(index=False),
                        file_name=f"forecast_pilot_{date}.csv", mime="text/csv")
-    st.caption("When orders close, choose Review a saved pilot at the top of the app and open this file.")
+    st.caption("When orders close, open Pilot review and choose Open my sheet.")
 
 
 def review_pilot(example: Path, names: dict[str, str]) -> None:
-    st.header("Review a saved pilot")
+    st.html('<h1 class="route-title">Pilot review</h1>'
+            '<p class="route-intro">Open the sheet you saved before ordering and check how each estimate held up.</p>')
     source = st.radio("Pilot sheet", ["Try the fictional example", "Open my sheet"], horizontal=True)
     if source == "Open my sheet":
         upload = st.file_uploader("Open the pilot sheet or a previously saved review", type=["csv"])
@@ -65,11 +67,12 @@ def review_pilot(example: Path, names: dict[str, str]) -> None:
         st.error(str(exc))
         return
     first = sheet.iloc[0]
-    st.text(f"Data source · {first.data_source}")
     reference = names.get(first.reference_method, first.reference_method)
     candidate = names.get(first.challenger_method, first.challenger_method)
-    st.write(f"**{first.target_month[:7]}** · {candidate} compared with {reference} · "
-             f"History through {first.origin_month[:7]}")
+    month = pd.Timestamp(first.target_month).strftime("%B %Y")
+    st.html(f'<section class="receipt-summary"><p class="section-note">{escape(first.data_source)}</p>'
+            f'<h2 class="receipt-title">{month} order sheet</h2><p>{escape(candidate)} compared with '
+            f'{escape(reference)} · History through {first.origin_month[:7]}</p></section>')
     st.write("Enter actual demand in the same units as the forecasts. Leave pending items blank. "
              "Rush orders and closing stock are optional observations.")
     visible = ["item_id", "reference_qty", "challenger_qty", "order_qty", *OUTCOMES]
@@ -93,7 +96,7 @@ def review_pilot(example: Path, names: dict[str, str]) -> None:
         c.metric("Reduction in error · units", f"{scored.error_reduction.sum():+,.1f}")
         changes = scored.set_index("item_id")["error_reduction"]
         st.bar_chart(changes.loc[changes.abs().nlargest(10).index], horizontal=True,
-                     height=65 + 28 * min(len(changes), 10), color="#5265c9",
+                     height=65 + 28 * min(len(changes), 10), color="#197366",
                      x_label="Units of error avoided", y_label="Item")
         st.caption("Positive bars favor the challenger. The chart shows up to ten items with the largest "
                    "differences. A rush order or leftover stock reflects the purchasing decision and supply "

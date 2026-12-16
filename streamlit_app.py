@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 
@@ -29,6 +29,7 @@ from mfg_forecast.prepare import prepare_monthly_data
 from mfg_forecast.pilot_ui import review_pilot, save_pilot
 from mfg_forecast.selection import ModelCheck, check_models, guided_models
 from mfg_forecast.transformer import TransformerConfig
+from mfg_forecast.workspace_ui import masthead, workspace
 
 
 ROOT = Path(__file__).resolve().parent
@@ -56,6 +57,22 @@ METHOD_EXPLANATIONS = {
 }
 
 
+@dataclass
+class ForecastRun:
+    source: str
+    note: str
+    history: pd.DataFrame
+    items: list[str]
+    horizon: int
+    origins: int
+    models: tuple[str, ...]
+    config: TransformerConfig | None
+    predictions: pd.DataFrame
+    metrics: pd.DataFrame
+    future: pd.DataFrame
+    coverage: pd.DataFrame | None
+
+
 def _guess(columns: list[str], names: tuple[str, ...]) -> int:
     lowered = [column.lower().strip() for column in columns]
     for name in names:
@@ -73,18 +90,22 @@ def _read_table(data: bytes, name: str) -> pd.DataFrame:
         raise ValueError("Could not read this file. Use a UTF-8 CSV or an ordinary .xlsx workbook and try again") from exc
 
 
+def seasonal_history():
+    return load_history(RF_DEMO), "Fictional packaging demo", "Fixed seasonal pattern plus random noise."
+
+
 def _history() -> tuple[pd.DataFrame, str, str]:
     source = st.segmented_control(
         "Data source",
         ["Seasonal demo", "Public car-parts data", "Use my own file"],
-        default="Seasonal demo",
+        default=st.session_state.get("initial_source", "Seasonal demo"),
     )
     if source is None:
         st.info("Choose a data source to continue.")
         st.stop()
     if source == "Seasonal demo":
         st.caption("Synthetic monthly sales with repeating seasonal peaks and random variation.")
-        return load_history(RF_DEMO), "Reproducible fictional seasonal-demand example", "Fixed seasonal pattern plus random noise; not observed sales."
+        return seasonal_history()
     if source == "Public car-parts data":
         st.info(
             "This is a five-item sample from the Monash car-parts monthly sales data on Hugging Face. "
@@ -244,8 +265,9 @@ def _model_guide(check: ModelCheck | None) -> str:
         f"{candidate} made the smaller total miss in {wins} of {len(later)} later months "
         f"({later.min():%b %Y} to {later.max():%b %Y})."
     )
-    st.markdown(f"**{decision}**")
-    st.write(METHOD_EXPLANATIONS[check.choice])
+    with st.container(key="verdict"):
+        st.html(f'<h3 class="verdict-title">{decision}</h3>')
+        st.write(METHOD_EXPLANATIONS[check.choice])
     st.write(summary)
     left, middle, right = st.columns(3)
     for column, method in [(left, check.reference), (middle, check.candidate)]:
@@ -299,7 +321,7 @@ def _error_analysis(predictions: pd.DataFrame) -> None:
                "The chart shows up to ten items with the largest absolute change.")
     largest = items.loc[items["improvement"].abs().nlargest(10).index]
     st.bar_chart(largest.set_index("item_id")["improvement"], horizontal=True,
-                 color="#5265c9", x_label="Error reduction (units)", y_label="Item")
+                 color="#197366", x_label="Error reduction (units)", y_label="Item")
     detail = items.rename(columns={"item_id": "Item", "forecasts": "Forecasts", "actual_units": "Actual units",
                                   "absolute_error": "Model error", "reference_error": "Baseline error",
                                   "improvement": "Error reduction", "signed_error": "Net overforecast"})
@@ -340,14 +362,13 @@ def _report(source: str, note: str, history: pd.DataFrame, items: list[str], hor
     return "\n".join(lines) + "\n"
 
 
-def main() -> None:
-    st.set_page_config(page_title="Demand Forecast Lab", page_icon="📈", layout="wide")
-    st.html(ROOT / "docs" / "app-header.html")
-    workflow = st.radio("What would you like to do?", ["Prepare a forecast", "Review a saved pilot"], horizontal=True)
-    if workflow == "Review a saved pilot":
-        review_pilot(ROOT / "examples" / "packaging_pilot.csv", MODEL_NAMES)
-        return
-    st.header("Demand history", anchor="demand-history")
+def forecast_setup() -> None:
+    st.html('<h1 class="route-title">Prepare a forecast</h1>'
+            '<p class="route-intro">Choose the items you order and how far ahead you need an estimate.</p>')
+    if "latest_run" in st.session_state and st.button("Back to latest result"):
+        st.session_state.forecast_view = "results"
+        st.rerun()
+    st.subheader("Demand history", anchor="demand-history")
     history, source, note = _history()
     summary, overview = st.columns([1, 2.5])
     summary.metric("Items in history", f"{history['item_id'].nunique():,}")
@@ -355,7 +376,7 @@ def main() -> None:
     with overview:
         monthly = history.groupby("month")["quantity"].sum().rename("Quantity")
         st.caption(f"Total demand across loaded items · {monthly.index.min():%b %Y} – {monthly.index.max():%b %Y}")
-        st.area_chart(monthly, color="#5265c9", height=155, x_label="Month", y_label="Units")
+        st.area_chart(monthly, color="#197366", height=155, x_label="Month", y_label="Units")
     totals = history.groupby("item_id")["quantity"].sum().sort_values(ascending=False)
     all_items = list(totals.index.astype(str))
     default_items = all_items if len(all_items) <= 10 else all_items[:10]
@@ -390,7 +411,7 @@ def main() -> None:
             hide_index=True,
         )
 
-    st.header("Backtest settings", anchor="backtest-settings")
+    st.subheader("Backtest settings", anchor="backtest-settings")
     timing, window = st.columns(2)
     horizon = int(timing.selectbox("Forecast horizon", [1, 2, 3, 6, 12], index=0,
                                format_func=lambda value: f"{value} month{'s' if value != 1 else ''}"))
@@ -446,48 +467,58 @@ def main() -> None:
             file_name="saved_forecast_template.csv", mime="text/csv",
         )
         benchmark_upload = st.file_uploader("Saved forecast CSV", type="csv", key="benchmark")
-    benchmark_bytes = benchmark_upload.getvalue() if benchmark_upload else b""
-    fingerprint = sha256(
-        b"metrics-v2:" + chosen_history.to_csv(index=False).encode("utf-8")
-        + repr((horizon, origins, model_ids, transformer_config)).encode("utf-8") + benchmark_bytes
-    ).hexdigest()
     if st.button("Run backtest", type="primary", icon=":material/play_arrow:"):
         try:
             with st.spinner("Testing earlier months and preparing the next forecast..."):
-                predictions = backtest(
-                    chosen_history, horizon=horizon, origins=origins, models=model_ids,
-                    transformer_config=transformer_config,
+                st.session_state.latest_run = run_forecast(
+                    chosen_history, source, note, chosen, horizon, origins, model_ids,
+                    transformer_config, benchmark_upload,
                 )
-                coverage = None
-                if benchmark_bytes:
-                    compared = add_benchmark_frame(predictions, _read_table(benchmark_bytes, benchmark_upload.name))
-                    coverage = benchmark_coverage(predictions, compared)
-                    predictions = compared
-                metrics = evaluate(predictions)
-                predictions = add_error_z_scores(predictions)
-                future = forecast_at_origin(
-                    chosen_history, chosen_history["month"].max(), horizon, model_ids,
-                    transformer_config=transformer_config,
-                )
-                predictions = add_prequential_intervals(
-                    predictions, coverage=0.9, min_calibration=5,
-                )
-                future = add_future_intervals(
-                    predictions, future, coverage=0.9, min_calibration=5,
-                )
-                st.session_state["analysis"] = (fingerprint, predictions, metrics, future, coverage)
         except (ValueError, TypeError, RuntimeError) as exc:
             st.error(str(exc))
-            st.stop()
+            return
+        st.session_state.forecast_view = "results"
+        st.rerun()
 
-    saved = st.session_state.get("analysis")
-    if not saved or saved[0] != fingerprint:
-        if saved:
-            st.info("Settings changed. Run the backtest to refresh your results.")
-        st.stop()
-    _, predictions, metrics, future, coverage = saved
 
-    st.header("Results", anchor="results")
+def run_forecast(chosen_history, source, note, chosen, horizon, origins, model_ids,
+                 transformer_config=None, benchmark_upload=None) -> ForecastRun:
+    predictions = backtest(
+        chosen_history, horizon=horizon, origins=origins, models=model_ids,
+        transformer_config=transformer_config,
+    )
+    coverage = None
+    if benchmark_upload is not None:
+        compared = add_benchmark_frame(predictions, _read_table(benchmark_upload.getvalue(), benchmark_upload.name))
+        coverage = benchmark_coverage(predictions, compared)
+        predictions = compared
+    metrics = evaluate(predictions)
+    predictions = add_error_z_scores(predictions)
+    future = forecast_at_origin(
+        chosen_history, chosen_history["month"].max(), horizon, model_ids,
+        transformer_config=transformer_config,
+    )
+    predictions = add_prequential_intervals(
+        predictions, coverage=0.9, min_calibration=5,
+    )
+    future = add_future_intervals(
+        predictions, future, coverage=0.9, min_calibration=5,
+    )
+    return ForecastRun(
+        source, note, chosen_history, chosen, horizon, origins, model_ids, transformer_config,
+        predictions, metrics, future, coverage,
+    )
+
+
+def forecast_results(run: ForecastRun) -> None:
+    predictions, metrics, future, coverage = run.predictions, run.metrics, run.future, run.coverage
+    chosen, source = run.items, run.source
+    intro, actions = st.columns([4, 1], vertical_alignment="center")
+    intro.html('<h1 class="route-title">Forecast results</h1>')
+    if actions.button("New forecast", icon=":material/add:"):
+        st.session_state.forecast_view = "setup"
+        st.rerun()
+    st.text(f"{source} · {len(chosen)} items · {run.horizon}-month lead · {run.origins} test dates")
     coverage_summary = None
     if coverage is not None:
         matched = coverage["matched_items"].sum()
@@ -518,7 +549,7 @@ def main() -> None:
         guide_summary = _model_guide(check)
         _show_scores(metrics, predictions)
         st.download_button("Download report", _report(
-            source, note, chosen_history, chosen, horizon, origins, metrics, coverage_summary, transformer_config,
+            source, run.note, run.history, chosen, run.horizon, run.origins, metrics, coverage_summary, run.config,
         ) + "\n" + guide_summary + "\n", file_name="forecast_report.txt", mime="text/plain", icon=":material/download:")
     with past_tab:
         scored_items = set(predictions["item_id"].astype(str))
@@ -546,7 +577,7 @@ def main() -> None:
                 else:
                     st.info("No item was scored in both periods. Try a comparison with more overlapping items.")
         future_view = future.pivot(index="item_id", columns="model", values="forecast_qty")
-        future_view = future_view.reindex(index=chosen, columns=model_ids)
+        future_view = future_view.reindex(index=chosen, columns=run.models)
         future_view = future_view.rename(columns=MODEL_NAMES).rename_axis(index="Item", columns=None)
         st.dataframe(future_view.round(1).reset_index(), hide_index=True)
         st.download_button("Download forecast CSV", future.to_csv(index=False),
@@ -578,6 +609,43 @@ def main() -> None:
             f"Based on history through {future['origin_month'].iloc[0]:%B %Y}. "
             "Review known promotions, stockouts, and unusual orders before using the estimates."
         )
+
+
+def forecast_page() -> None:
+    intent = st.session_state.pop("forecast_intent", None)
+    if intent == "demo":
+        history, source, note = seasonal_history()
+        items = history.groupby("item_id")["quantity"].sum().sort_values(ascending=False).index.tolist()
+        models = guided_models(history.groupby("item_id").size(), origins=6, horizon=1)
+        st.html('<h1 class="route-title">Seasonal packaging demo</h1>')
+        with st.spinner("Comparing six past order cycles..."):
+            st.session_state.latest_run = run_forecast(
+                history, source, note, items, 1, 6, ("naive", "seasonal_naive", *models),
+            )
+        st.session_state.initial_source = "Seasonal demo"
+        st.session_state.forecast_view = "results"
+        st.rerun()
+    elif intent == "upload":
+        st.session_state.initial_source = "Use my own file"
+        st.session_state.forecast_view = "setup"
+    elif intent == "results":
+        st.session_state.forecast_view = "results"
+    if st.session_state.get("forecast_view") == "results" and "latest_run" in st.session_state:
+        forecast_results(st.session_state.latest_run)
+    else:
+        forecast_setup()
+
+
+def main() -> None:
+    st.set_page_config(page_title="Demand Forecast Lab", page_icon="📦", layout="wide")
+    forecast = st.Page(forecast_page, title="Forecast", url_path="forecast")
+    pilot = st.Page(lambda: review_pilot(ROOT / "examples" / "packaging_pilot.csv", MODEL_NAMES),
+                    title="Pilot review", url_path="pilot")
+    home = st.Page(lambda: workspace(forecast, pilot), title="Workspace", default=True)
+    selected = st.navigation([home, forecast, pilot], position="hidden")
+    st.html("<style>" + (ROOT / "docs/workspace.css").read_text(encoding="utf-8") + "</style>")
+    masthead(home, forecast, pilot)
+    selected.run()
 
 
 if __name__ == "__main__":

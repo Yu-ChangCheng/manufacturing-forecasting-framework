@@ -22,7 +22,7 @@ For item $i$ in the test months $T_i$, compare actual sales $y$ with the same-mo
 
 ## Which forecast should I try?
 
-You need to know **what you order, how much you sold each month, and how far ahead you must decide**. The app can handle the model choice. Open **Seasonal demo**, leave **Guide me** selected and click **Run backtest**. Your answer appears under **Which forecast should I try?**
+You need to know **what you order, how much you sold each month, and how far ahead you must decide**. The app can handle the model choice. From **Workspace**, choose **Run seasonal demo** to see a complete comparison. Use **New forecast** to change the data, lead time or methods. Your answer appears under **Which forecast should I try?**
 
 | With the default settings | What the app picked on the earlier months | What happened in the three later months |
 |---|---|---|
@@ -39,12 +39,12 @@ In a separate fictional pilot, the buyer commits to 120 cartons. When December�
 
 ![A carton buyer saves forecasts of 90 and 120 before demand closes at 116. The model cuts the carton miss by 22 units but adds 12 units of error on trays.](docs/purchasing-pilot-story.gif)
 
-Open **Review a saved pilot → Try the fictional example**. Change the tray’s actual demand from 62 to 48. Would you make the same choice for trays now? [View the completed sheet](docs/pilot-review.png)
+Open **Pilot review → Try the fictional example**. Change the tray’s actual demand from 62 to 48. Would you make the same choice for trays now? [View the completed sheet](docs/pilot-review.png)
 
 | When | What to do with your own data |
 |---|---|
 | Before ordering | Run the guided comparison. In **Future forecast → Save a pilot**, record the units ordered and download the dated sheet with both forecasts. |
-| When orders close | Open **Review a saved pilot → Open my sheet**. Enter actual demand. Record any rush orders and stock left if you track them. |
+| When orders close | Open **Pilot review → Open my sheet**. Enter actual demand. Record any rush orders and stock left if you track them. |
 | At the next planning meeting | Compare the item-level misses with the order you placed and any rush orders you recorded. Download the review, including pending items. You can reopen it as more orders close. |
 
 ## What the planner discovers
@@ -95,11 +95,11 @@ Those studies evaluated their own models and manufacturers. Demand Forecast Lab 
 
 On Windows, install Python 3.11 or newer and double-click **START_APP.bat**. It installs the app on first use and opens it in your browser. [Windows launcher](START_APP.bat) · [Setup and troubleshooting](docs/getting-started.md)
 
-![Cursor tour of the app with synthetic sales. Set the test window, compare methods, inspect item-level errors, and download a forecast.](docs/forecasting-app-tour.gif)
+![Workspace tour. Run the seasonal demo, read the recommendation, save the two forecasts, and review a purchasing pilot.](docs/forecasting-app-tour.gif)
 
 | At the planning meeting | In the app |
 |---|---|
-| **Replay the last six decisions.** What could we have known when we ordered? | Choose **Seasonal demo**, set **Forecast horizon** to **1 month** and **Past forecast dates** to **6**. Keep **Guide me** and select **Run backtest**. |
+| **Replay the last six decisions.** What could we have known when we ordered? | Select **Run seasonal demo** on the workspace. It runs the one-month-ahead comparison on six past dates. |
 | **Check the portfolio.** Was the improvement consistent across months? | Open **Model comparison**. Read the weighted error (WAPE), then inspect **Error over time** for the months behind the ranking. |
 | **Investigate an exception.** Why stick with last year’s number for DEMO-01? | Open **Error analysis**, choose **Random Forest**, and find DEMO-01 in the item table. In **Past forecasts**, select that item to see the misses against actual demand. |
 | **Record the next decision.** What will we check when orders close? | Open **Future forecast → Save a pilot** to follow the pair into the next order cycle. **Download forecast CSV** also exports estimates from every method. |

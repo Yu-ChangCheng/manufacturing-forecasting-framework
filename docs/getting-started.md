@@ -16,13 +16,13 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 ```
 
-The browser opens a page served on your computer. Keep PowerShell open while using it. To stop, press `Ctrl+C`. If your computer has more than one Python version, replace `python` in the first line with `py -3.13` or another installed version. The command-line workflow remains available in the [README](../README.md).
+The browser opens a page served on your computer. Use **Workspace**, **Forecast**, and **Pilot review** to move around the app. A completed comparison stays under **View result** on the workspace during the current session. Download the forecast or pilot sheet to keep a copy after closing the browser. Keep PowerShell open while using it. To stop, press `Ctrl+C`. If your computer has more than one Python version, replace `python` in the first line with `py -3.13` or another installed version. The command-line workflow remains available in the [README](../README.md).
 
 ## 2. Learn with the fictional Random Forest example
 
-Keep the default **Seasonal demo** option. It has six fictional items with a repeating yearly pattern and random noise. Click **Run backtest**. The default tests six past forecast dates; move the slider to **12** to test every month of 2025 and reproduce the [illustrated result](random-forest-demo.md). Random Forest performs well on this designed example because its inputs include the calendar month and recent demand. Its score does not predict how well it will perform on your data.
+On the workspace, choose **Run seasonal demo**. It opens a completed comparison for six fictional items with a repeating yearly pattern and random noise. Choose **New forecast** on the results page to open the settings. Move **Past forecast dates** to **12** and click **Run backtest** to test every month of 2025 and reproduce the [illustrated result](random-forest-demo.md). Random Forest performs well on this designed example because its inputs include the calendar month and recent demand. Its score does not predict how well it will perform on your data.
 
-Then choose **Public car-parts data** to see a less regular public dataset. Keep the default items, one-month horizon, and six past forecast dates. Click the same run button. This small Monash car-parts sample from Hugging Face contains intermittent demand and some zeros that the source originally inserted for missing observations. Random Forest does not lead on the ±25% hit rate here; inspect both the metric table and chart. Read the [source and attribution note](public-data.md) before quoting any result.
+Choose **New forecast → Public car-parts data** to see a less regular public dataset. Keep the default items, one-month horizon, and six past forecast dates. Click the same run button. This small Monash car-parts sample from Hugging Face contains intermittent demand and some zeros that the source originally inserted for missing observations. Random Forest does not lead on the ±25% hit rate here; inspect both the metric table and chart. Read the [source and attribution note](public-data.md) before quoting any result.
 
 ![A backtest hides later actuals until scoring](backtest-explained.svg)
 
@@ -78,15 +78,15 @@ Check the coverage above the score table. If your saved file matches 12 of 36 av
 
 ## 5. Download and review
 
-To practice with two fictional products, choose **Review a saved pilot** at the top of the app. The starter example opens with December demand filled in. Clear one actual quantity to see how pending orders affect coverage. Enter a zero to record a completed month with zero demand.
+To practice with two fictional products, choose **Pilot review** at the top of the app. The starter example opens with December demand filled in. Clear one actual quantity to see how pending orders affect coverage. Enter a zero to record a completed month with zero demand.
 
 For your own purchasing cycle:
 
 1. In **Future forecast → Save a pilot**, record how many units you ordered, if known. When comparing against your team’s forecast, enter its next dated estimate for each item. Save the original CSV before demand is known. The pilot includes items observed in both the selection and check periods. This option appears when the app has enough scored months for a comparison.
-2. After the month closes, choose **Review a saved pilot → Open my sheet**. Open that CSV. Enter actual quantities in the same units. Rush orders are counts. Closing stock is the quantity on hand at month end. Leave unknown values blank. The paired errors use only items with an actual quantity.
+2. After the month closes, choose **Pilot review → Open my sheet**. Open that CSV. Enter actual quantities in the same units. Rush orders are counts. Closing stock is the quantity on hand at month end. Leave unknown values blank. The paired errors use only items with an actual quantity.
 3. Select **Save pilot review** to keep your progress. Reopen that file to complete pending items later. The app recalculates the scores each time. Keep the original alongside the review so you can check what was known when you placed the order.
 
-Save the report from **Model comparison**, historical predictions from **Past forecasts**, and the forecast CSV from **Future forecast**. The future forecast should be reviewed alongside known promotions, supply interruptions, launches, unusual orders, and business constraints. This prototype gives point estimates and does not calculate a reliable uncertainty interval or make inventory decisions for you.
+Save the report from **Model comparison**, historical predictions from **Past forecasts**, and the forecast CSV from **Future forecast**. Before placing an order, check the estimate against known promotions, supply interruptions, launches and unusual orders. When available, the planning range shows how widely earlier forecasts missed.
 
 For private company data, run the app on a trusted local computer with approval to use the data. Keep the original file and downloaded results out of the public Git repository. Hosting the app on a shared server changes who may have access to uploaded information.
 
