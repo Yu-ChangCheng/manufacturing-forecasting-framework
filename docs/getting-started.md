@@ -20,9 +20,9 @@ The browser opens a page served on your computer. Keep PowerShell open while usi
 
 ## 2. Learn with the fictional Random Forest example
 
-Keep the default **See the Random Forest teaching example** option. It has six fictional items with a repeating yearly pattern and random noise. Click **Run the backtest and make a future forecast**. The default tests six past forecast dates; move the slider to **12** to test every month of 2025 and reproduce the [illustrated result](random-forest-demo.md). Random Forest performs well on this designed example because its inputs include the calendar month and recent demand. Its score does not predict how well it will perform on your data.
+Keep the default **Seasonal demo** option. It has six fictional items with a repeating yearly pattern and random noise. Click **Run backtest**. The default tests six past forecast dates; move the slider to **12** to test every month of 2025 and reproduce the [illustrated result](random-forest-demo.md). Random Forest performs well on this designed example because its inputs include the calendar month and recent demand. Its score does not predict how well it will perform on your data.
 
-Then choose **Explore public car-parts example** to see a less regular public dataset. Keep the default items, one-month horizon, and six past forecast dates. Click the same run button. This small Monash car-parts sample from Hugging Face contains intermittent demand and some zeros that the source originally inserted for missing observations. Random Forest does not lead on the ±25% hit rate here; inspect both the metric table and chart. Read the [source and attribution note](public-data.md) before quoting any result.
+Then choose **Public car-parts data** to see a less regular public dataset. Keep the default items, one-month horizon, and six past forecast dates. Click the same run button. This small Monash car-parts sample from Hugging Face contains intermittent demand and some zeros that the source originally inserted for missing observations. Random Forest does not lead on the ±25% hit rate here; inspect both the metric table and chart. Read the [source and attribution note](public-data.md) before quoting any result.
 
 ![A backtest hides later actuals until scoring](backtest-explained.svg)
 
@@ -57,7 +57,7 @@ The app compares:
 | Transformer (optional) | Learn how to weigh the past 24 months using self-attention. |
 | Your saved forecast (optional) | A forecast recorded before the actual quantity was known. |
 
-To enable the Transformer, run `python -m pip install -e ".[app,transformer]"` in the same environment that launches Streamlit. Restart the app, select **Include Transformer**, and begin with a few forecast dates. The app refits the model at each forecast date.
+To enable the Transformer, run `python -m pip install -e ".[app,transformer]"` in the same environment that launches Streamlit. Restart the app, select **Transformer**, and begin with a few forecast dates. The app refits the model at each forecast date.
 
 The **±25% hit rate** counts item-month forecasts whose error is no more than one-quarter of the actual quantity. If actual demand is zero, only a zero forecast is a hit. **WAPE** adds all absolute errors and divides by all actual quantities; lower is better. It gives high-volume observations more influence than the hit rate. **Bias** shows the overall direction of error: positive means overforecasting, negative means underforecasting.
 
@@ -69,7 +69,7 @@ Check the coverage above the score table. If your saved file matches 12 of 36 av
 
 ## 5. Download and review
 
-Download the past predictions, future forecast, and plain-language report. The future forecast should be reviewed alongside known promotions, supply interruptions, launches, unusual orders, and business constraints. This prototype gives point estimates and does not calculate a reliable uncertainty interval or make inventory decisions for you.
+Save the report from **Model comparison**, historical predictions from **Past forecasts**, and the forecast CSV from **Future forecast**. The future forecast should be reviewed alongside known promotions, supply interruptions, launches, unusual orders, and business constraints. This prototype gives point estimates and does not calculate a reliable uncertainty interval or make inventory decisions for you.
 
 For private company data, run the app on a trusted local computer with approval to use the data. Keep the original file and downloaded results out of the public Git repository. Hosting the app on a shared server changes who may have access to uploaded information.
 

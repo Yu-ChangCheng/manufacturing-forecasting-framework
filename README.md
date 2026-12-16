@@ -4,17 +4,15 @@
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-Test whether a forecasting model improves on last month’s demand or the same month last year. The guided app takes you from monthly sales history to a forecast for each item. The notebook lets you inspect the features, tune a model, and repeat the comparison on your own data.
+Forecast monthly demand from a CSV or Excel file. Compare models on past sales, inspect each item, and download next month’s forecast.
 
-![Animated tour of the forecasting app using fictional sales data. Choose six items, test one month ahead, compare Random Forest with simple baselines, and inspect next month’s estimates.](docs/forecasting-app-tour.gif)
+![Cursor walkthrough of the app with synthetic data. Set the backtest window, run the model comparison, open Past forecasts and Future forecast, then download the CSV.](docs/forecasting-app-tour.gif)
 
 [Run the guided app](#start-here-guided-local-app) · [Read the step-by-step guide](docs/getting-started.md) · [Open the notebook](notebooks/monthly_demand_workbench.ipynb)
 
 ## Start here: guided local app
 
-This is the easiest path if you do not use Python regularly. The app lets you upload a CSV or Excel `.xlsx` file, choose which columns contain dates, item IDs, and quantities, check missing months, run a backtest, see a chart, and download a forecast and plain-language report. It processes your file on your own computer; the app does not send it to Hugging Face. For Excel, it reads the first sheet.
-
-On Windows, after installing Python 3.11 or newer, you can double-click [`START_APP.bat`](START_APP.bat). It creates a local `.venv`, installs the app's Python packages, and launches the browser. The first run needs an internet connection to install packages. The file contains no credentials or external data upload commands; you can read it before running it.
+On Windows, install Python 3.11 or newer and double-click [START_APP.bat](START_APP.bat). It installs the app on first use and opens it in your browser. Uploaded files are processed locally.
 
 On Windows PowerShell, from this repository folder:
 
@@ -24,7 +22,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 ```
 
-Your browser should open the local app. Keep the default **Random Forest teaching example**, then click **Run the backtest and make a future forecast**. Move the backtest slider to 12 origins to reproduce the [demo results](docs/random-forest-demo.md). You can also select **Explore public car-parts example** or **Use my own file**. Press `Ctrl+C` in PowerShell to stop the app. See the [illustrated step-by-step guide](docs/getting-started.md) for sample files, metric explanations, and troubleshooting. If you prefer the command line, use the steps below.
+Choose **Seasonal demo**, set **Past forecast dates** to **12**, and select **Run backtest** to reproduce the [demo results](docs/random-forest-demo.md). In **Future forecast**, select **Download forecast CSV** to save the estimates. Press `Ctrl+C` in PowerShell to stop the app.
 
 ![A backtest uses only earlier observations to predict a later month](docs/backtest-explained.svg)
 
@@ -145,7 +143,7 @@ If many months contain zero demand, include the Syntetos–Boylan intermittent-d
 
 ### Try the Transformer
 
-Install the optional TensorFlow dependency in your project environment. In the app, select **Include Transformer** before running a backtest. In the notebook, set `RUN_TRANSFORMER = True`. From the command line, start with a three-origin comparison:
+Install the optional TensorFlow dependency in your project environment. In the app, select **Transformer** before running a backtest. In the notebook, set `RUN_TRANSFORMER = True`. From the command line, start with a three-origin comparison:
 
 ```powershell
 python -m pip install -e ".[transformer]"

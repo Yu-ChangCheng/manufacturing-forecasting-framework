@@ -58,26 +58,18 @@ def _read_table(data: bytes, name: str) -> pd.DataFrame:
 
 
 def _history() -> tuple[pd.DataFrame, str, str]:
-    source = st.radio(
-        "Choose a starting point",
-        ["See the Random Forest teaching example", "Explore public car-parts example", "Use my own file"],
-        horizontal=True,
+    source = st.segmented_control(
+        "Data source",
+        ["Seasonal demo", "Public car-parts data", "Use my own file"],
+        default="Seasonal demo",
     )
-    if source.startswith("See the Random Forest"):
-        st.info(
-            "Fictional demand for six items over eight years. Each item follows a repeating seasonal pattern, "
-            "plus random month-to-month noise. This gives a clear example of a pattern Random Forest can learn. "
-            "It does not establish performance on real business data."
-        )
-        with st.expander("How this example was made"):
-            st.write(
-                "For each item and month, the generator multiplies an item-specific base quantity by a fixed "
-                "month-of-year factor, then adds seeded random noise. Random Forest can use calendar month and "
-                "past quantities to learn the repeating pattern. The full recipe and backtest are in "
-                "docs/random-forest-demo.md in this repository."
-            )
+    if source is None:
+        st.info("Choose a data source to continue.")
+        st.stop()
+    if source == "Seasonal demo":
+        st.caption("Synthetic monthly sales with repeating seasonal peaks and random variation.")
         return load_history(RF_DEMO), "Reproducible fictional seasonal-demand example", "Fixed seasonal pattern plus random noise; not observed sales."
-    if source.startswith("Explore"):
+    if source == "Public car-parts data":
         st.info(
             "This is a five-item sample from the Monash car-parts monthly sales data on Hugging Face. "
             "The source dataset replaced missing observations with zeros, so treat the scores as a learning example."
@@ -182,7 +174,7 @@ def _show_scores(metrics: pd.DataFrame) -> None:
     if chart.empty:
         st.info("WAPE is undefined when the total actual quantity is zero.")
     else:
-        st.bar_chart(chart, x="Method", y="Percent", x_label="Forecast method", y_label="Percent")
+        st.bar_chart(chart, x="Method", y="Percent", color="#138578", x_label="Forecast method", y_label="Percent")
     st.caption(
         "One observation is one item at one target month. A hit requires an error within 25% of actual "
         "quantity. WAPE divides total absolute error by total actual quantity. Positive bias means overforecasting."
@@ -222,18 +214,16 @@ def _report(source: str, note: str, history: pd.DataFrame, items: list[str], hor
 
 def main() -> None:
     st.set_page_config(page_title="Monthly Demand Forecasting", page_icon="📈", layout="wide")
-    st.title("Monthly demand forecasting")
-    st.write("Compare forecasting models on past months and estimate demand for your next planning cycle.")
-    with st.expander("See how the workflow works"):
-        st.image(str(ROOT / "docs" / "workflow.svg"))
-        st.caption("For feature selection and parameter tuning, use the monthly demand workbench in JupyterLab.")
-
-    st.header("1. Prepare the data")
+    st.html(ROOT / "docs" / "app-header.html")
+    st.header("Demand history", anchor="demand-history")
     history, source, note = _history()
     items_card, quantity_card, period_card = st.columns([1, 1, 2])
     items_card.metric("Items", f"{history['item_id'].nunique():,}")
     quantity_card.metric("Monthly observations", f"{len(history):,}")
     period_card.metric("History", f"{history['month'].min():%b %Y} – {history['month'].max():%b %Y}")
+    with st.expander("Preview monthly demand"):
+        monthly = history.groupby("month")["quantity"].sum().rename("Quantity")
+        st.area_chart(monthly, color="#138578", height=180, y_label="Total quantity")
     totals = history.groupby("item_id")["quantity"].sum().sort_values(ascending=False)
     all_items = list(totals.index.astype(str))
     default_items = all_items if len(all_items) <= 10 else all_items[:10]
@@ -268,9 +258,9 @@ def main() -> None:
             hide_index=True,
         )
 
-    st.header("2. Test against months we already know")
-    st.write("A backtest acts as if earlier months were still in the future. Each method sees only the data available at that time.")
-    horizon = int(st.selectbox("How far ahead should each forecast look?", [1, 2, 3, 6, 12], index=0,
+    st.header("Backtest settings", anchor="backtest-settings")
+    timing, window = st.columns(2)
+    horizon = int(timing.selectbox("Forecast horizon", [1, 2, 3, 6, 12], index=0,
                                format_func=lambda value: f"{value} month{'s' if value != 1 else ''}"))
     min_months = int(spans["count"].min())
     max_origins = min(12, min_months - LOOKBACK - horizon)
@@ -281,16 +271,17 @@ def main() -> None:
         st.caption("This history allows one past forecast date at the selected horizon.")
         origins = 1
     else:
-        origins = st.slider("How many past forecast dates should we test?", 1, max_origins, min(6, max_origins))
-    use_rf = st.checkbox("Include Random Forest", value=True,
+        origins = window.slider("Past forecast dates", 1, max_origins, min(6, max_origins))
+    forest, intermittent, attention = st.columns([1, 1.4, 1])
+    use_rf = forest.checkbox("Random Forest", value=True,
                          help="Compare a machine-learning model with the two simple reference forecasts.")
-    use_sba = st.checkbox(
-        "Include intermittent-demand SBA baseline",
+    use_sba = intermittent.checkbox(
+        "Intermittent-demand SBA",
         value=bool((chosen_history["quantity"] == 0).mean() >= 0.2),
         help="Useful as a benchmark when many item-months have zero demand. It separately smooths positive demand sizes and the gaps between them.",
     )
-    use_transformer = st.checkbox(
-        "Include Transformer",
+    use_transformer = attention.checkbox(
+        "Transformer",
         help="Train an attention model on the last 24 known months. Requires the optional TensorFlow package.",
     )
     transformer_config = None
@@ -322,7 +313,7 @@ def main() -> None:
         chosen_history.to_csv(index=False).encode("utf-8")
         + repr((horizon, origins, model_ids, transformer_config)).encode("utf-8") + benchmark_bytes
     ).hexdigest()
-    if st.button("Run the backtest and make a future forecast", type="primary"):
+    if st.button("Run backtest", type="primary", icon=":material/play_arrow:"):
         try:
             with st.spinner("Testing earlier months and preparing the next forecast..."):
                 predictions = backtest(
@@ -352,11 +343,12 @@ def main() -> None:
 
     saved = st.session_state.get("analysis")
     if not saved or saved[0] != fingerprint:
-        st.info("Choose your settings, then run the backtest. If you change the data or settings, run it again.")
+        if saved:
+            st.info("Settings changed. Run the backtest to refresh your results.")
         st.stop()
     _, predictions, metrics, future, coverage = saved
 
-    st.header("3. Read the result")
+    st.header("Results", anchor="results")
     coverage_summary = None
     if coverage is not None:
         matched = coverage["matched_items"].sum()
@@ -382,16 +374,23 @@ def main() -> None:
     scores_tab, past_tab, future_tab = st.tabs(["Model comparison", "Past forecasts", "Future forecast"])
     with scores_tab:
         _show_scores(metrics)
+        st.download_button("Download report", _report(
+            source, note, chosen_history, chosen, horizon, origins, metrics, coverage_summary, transformer_config,
+        ), file_name="forecast_report.txt", mime="text/plain", icon=":material/download:")
     with past_tab:
         scored_items = set(predictions["item_id"].astype(str))
         chart_item = st.selectbox("View one item's past forecasts", [item for item in chosen if item in scored_items])
         _chart(predictions, chart_item)
+        st.download_button("Download past predictions", predictions.to_csv(index=False),
+                           file_name="backtest_predictions.csv", mime="text/csv", icon=":material/download:")
     with future_tab:
         st.subheader(f"Estimated demand · {future['target_month'].iloc[0]:%B %Y}")
         future_view = future.pivot(index="item_id", columns="model", values="forecast_qty")
         future_view = future_view.reindex(index=chosen, columns=model_ids)
         future_view = future_view.rename(columns=MODEL_NAMES).rename_axis(index="Item", columns=None)
         st.dataframe(future_view.round(1).reset_index(), hide_index=True)
+        st.download_button("Download forecast CSV", future.to_csv(index=False),
+                           file_name="future_forecast.csv", mime="text/csv", icon=":material/download:")
         available_ranges = future.dropna(subset=["interval_lower", "interval_upper"])
         if not available_ranges.empty:
             range_view = available_ranges.assign(
@@ -404,7 +403,7 @@ def main() -> None:
                     "Backtest errors used": available_ranges["interval_calibration_n"].astype(int),
                 },
             ).rename(columns={"item_id": "Item"})
-            with st.expander("Planning ranges from earlier backtest errors", expanded=True):
+            with st.expander("Planning ranges from earlier backtest errors"):
                 st.dataframe(
                     range_view[["Item", "Method", "Estimate", "90% residual range", "Backtest errors used"]],
                     hide_index=True,
@@ -419,20 +418,6 @@ def main() -> None:
             f"Based on history through {future['origin_month'].iloc[0]:%B %Y}. "
             "Review known promotions, stockouts, and unusual orders before using the estimates."
         )
-
-    st.header("4. Keep your results")
-    left, middle, right = st.columns(3)
-    left.download_button("Download past predictions", predictions.to_csv(index=False),
-                         file_name="backtest_predictions.csv", mime="text/csv")
-    middle.download_button("Download future forecast", future.to_csv(index=False),
-                           file_name="future_forecast.csv", mime="text/csv")
-    right.download_button("Download plain-language report",
-                          _report(
-                              source, note, chosen_history, chosen, horizon, origins, metrics,
-                              coverage_summary, transformer_config,
-                          ),
-                          file_name="forecast_report.txt", mime="text/plain")
-    st.caption("Uploaded data and results stay in this running local app session unless you download them. For confidential data, keep the app on a trusted computer.")
 
 
 if __name__ == "__main__":

@@ -46,7 +46,7 @@ mfg-forecast backtest --data examples/synthetic_rf_demo.csv --horizon 1 --origin
 mfg-forecast plot --predictions outputs/backtest_predictions.csv --item DEMO-04
 ```
 
-The local app opens this teaching example by default. Click **Run the backtest and make a future forecast**, then compare the methods and click individual items in the chart. The app starts with six origins for speed; move the slider to **12** to reproduce the full table above. The future forecast is for January 2026 and cannot yet be scored by this data file.
+The local app opens this teaching example by default. Click **Run backtest**, then compare the methods and click individual items in the chart. The app starts with six origins for speed; move the slider to **12** to reproduce the full table above. The future forecast is for January 2026 and cannot yet be scored by this data file.
 
 ## Learn from existing tutorials
 
