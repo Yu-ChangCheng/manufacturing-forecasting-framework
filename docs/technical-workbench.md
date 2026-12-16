@@ -1,6 +1,6 @@
-# Technical workbench: from a CSV to tested forecasts
+# Run the forecasting notebooks
 
-The editable [monthly demand workbench notebook](../notebooks/monthly_demand_workbench.ipynb) provides a complete local experiment. It calls functions in [`mfg_forecast.workbench`](../src/mfg_forecast/workbench.py), so the data rules and model code are reusable outside Jupyter.
+Start with the [manufacturing planning demo](../notebooks/monthly_demand_workbench.ipynb). It follows a packing team from a purchase decision through six historical replays and a dated forecast. Each technique has a formula, a model call, and an example prediction. For feature selection, chronological tuning, or a reloadable Random Forest, continue to the [advanced workbench](../notebooks/random_forest_workbench.ipynb).
 
 ## Run it
 
@@ -8,17 +8,21 @@ From the repository root, create a Python 3.11+ environment and install the note
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[notebook]"
+.\.venv\Scripts\python.exe -m pip install -e ".[notebook,transformer]"
 .\.venv\Scripts\python.exe -m jupyter lab
 ```
 
-Open `notebooks/monthly_demand_workbench.ipynb` in JupyterLab and choose **Run All**. The default file is the invented seasonal-demand example, so the first run needs no private data. JupyterLab serves a local browser page; keep the terminal open while using it. On macOS/Linux, activate `.venv` and use `python -m jupyter lab`.
+Open the planning demo and select **Restart Kernel and Run All**. With TensorFlow installed, it runs all eight models. For a lighter install, use `.[notebook]` and leave the neural methods off. The demo uses three training epochs per neural fit and refits at each origin. A short teaching run is a starting point for a later experiment with a preselected training budget.
 
-The install/run pattern follows the [JupyterLab installation guide](https://jupyterlab.readthedocs.io/en/stable/getting_started/installation.html). The chronological validation follows the principle in scikit-learn's [lagged-feature forecasting example](https://scikit-learn.org/stable/auto_examples/applications/plot_time_series_lagged_features.html); this workbench uses a Random Forest and an explicit origin/target cutoff suited to a direct multi-month horizon.
+The demo displays one actual-versus-forecast panel per method with identical axes. Tables show WAPE, bias, hit rate and absolute units missed. The notebook checks every model's test rows and actuals against the seasonal reference and reconstructs that reference from the input history. It reruns the earliest forest forecast with later records removed and checks that the result agrees. Cleaned input previews, coverage and model counts are shown as you work. Each export creates its own timestamped folder under `outputs/planning_demo/` with the comparison chart, forecasts, model and item scores, and a run manifest. Keep the folder used for the planning decision.
+
+![Eight model panels compare actual demand with one-month-ahead forecasts for the same fictional item.](planning-demo-forecasts.png)
+
+On this fictional six-month run, the forest reduced the total absolute miss from 812 to about 734 units. Only two of six items improved. For the item pictured, DEMO-01, last year's forecast missed by 38 units in total and the forest missed by about 82. A planner looking only at the overall score would miss that reversal. The notebook calculates the same breakdown for your file.
 
 ## Substitute your data
 
-Edit the notebook's **Choose a file and settings** cell. Set `DATA_PATH` to your local `.csv` or `.xlsx` path and map the date, item, and actual-quantity columns. One date column or separate year and month columns are supported. Set `ITEM_COLUMN=None` if every row belongs to one aggregate series.
+Edit the data settings near the top of either notebook. Set `DATA_PATH` to your local `.csv` or `.xlsx` path and map the date, item, and actual-quantity columns. One date column or separate year and month columns are supported. Set `ITEM_COLUMN=None` if every row belongs to one aggregate series.
 
 For example, on Windows: `DATA_PATH = Path(r"C:\path\to\my_monthly_sales.xlsx")`. Keep the `r` before the quoted path so backslashes are interpreted literally.
 
@@ -31,7 +35,9 @@ For example, on Windows: `DATA_PATH = Path(r"C:\path\to\my_monthly_sales.xlsx")`
 
 The cleaning step rejects invalid dates, negative or nonnumeric quantities, duplicate monthly rows, and unexplained gaps. It prints a cleaning summary and per-item span/zero counts. Do not treat sales during stockouts as complete demand without business review.
 
-## Select features and model settings
+## Advanced workbench settings
+
+The remaining sections describe the optional [Random Forest workbench](../notebooks/random_forest_workbench.ipynb). Its fixed-fit holdout and feature controls serve a different experiment from the rolling refits in the planning demo.
 
 `FeatureConfig` controls the features available to the forest:
 
@@ -59,7 +65,7 @@ Auto tuning uses only the earlier training portion. Each validation fold fits wi
 
 The notebook compares Random Forest on exactly the same test item-month rows as **last month**, **same month last year**, and the intermittent-demand **SBA** baseline. It reports the ±25% hit rate, WAPE, and signed bias, plus a chart of one item and forest impurity importance. It also profiles ADI/CV² demand patterns and adds 90% residual planning ranges using earlier held-out errors. Importance can split credit between correlated features and should not be described as a causal effect; the planning ranges are historical-error summaries rather than guaranteed confidence intervals.
 
-## Saved local outputs
+## Advanced workbench outputs
 
 The notebook writes these files under Git-ignored `outputs/`:
 
@@ -73,7 +79,7 @@ workbench_model.joblib
 
 When the Transformer is enabled, `workbench_test_metrics.csv` and `workbench_test_predictions.csv` include it, and `workbench_transformer_forecast.csv` contains its refitted future forecasts.
 
-The `.ipynb` file in Git contains code and explanatory text only, with no run outputs. Review every file before publishing changes. The notebook generator is [`scripts/build_workbench_notebook.py`](../scripts/build_workbench_notebook.py); rerun it only when you intend to replace notebook edits with the maintained version.
+The `.ipynb` file in Git contains code and explanatory text only, with no run outputs. Review every file before publishing changes. The advanced workbench generator is [`scripts/build_workbench_notebook.py`](../scripts/build_workbench_notebook.py); rerun it only when you intend to replace notebook edits with the maintained version.
 
 ## Use the API without Jupyter
 

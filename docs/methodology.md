@@ -7,10 +7,10 @@ Suppose a planner has sales through March and needs a June forecast. Every metho
 | Last month | Carries March demand forward. | App, CLI, notebook |
 | Same month last year | Reuses last June's demand. | App, CLI, notebook |
 | Intermittent-demand SBA | Combines typical order size with the typical gap between orders. | App, CLI, notebook |
-| Direct ridge | Learns a weighted sum of the last 24 monthly quantities plus an intercept. | App, CLI |
-| Seasonal residual ridge | Starts from last June and learns how much to add or subtract. | App, CLI |
+| Direct ridge | Learns a weighted sum of the last 24 monthly quantities plus an intercept. | App, CLI, planning notebook |
+| Seasonal residual ridge | Starts from last June and learns how much to add or subtract. | App, CLI, planning notebook |
 | Random Forest | Averages estimates from trees trained on historical examples with similar features. | App, CLI, notebook |
-| LSTM | Reads demand in sequence, updating a learned memory each month. | CLI with the LSTM extra |
+| LSTM | Reads demand in sequence, updating a learned memory each month. | CLI and planning notebook with TensorFlow |
 | Transformer encoder | Learns how much weight to give each observed month when combining information across the window. | App, CLI, notebook with the Transformer extra |
 
 ## Forecast origin, target, and features
@@ -63,7 +63,7 @@ The CLI divides each window by its 24-month mean (floored at one unit) and feeds
 
 ## Transformer encoder
 
-Each input month contributes four features: demand divided by the known window's mean (floored at 1), sine and cosine of the calendar month, and relative position in the window. The app and CLI use 24 months. The technical notebook uses the lookback selected for the forest so both models can score the same rows. A shared encoder learns across items from one training example per historical window.
+Each input month contributes four features: demand divided by the known window's mean (floored at 1), sine and cosine of the calendar month, and relative position in the window. The app and CLI use 24 months. The advanced Random Forest workbench uses the lookback selected for the forest so both models can score the same rows. A shared encoder learns across items from one training example per historical window.
 
 A learned projection maps each month's features to a vector. In one attention head, the rows of $Q$, $K$, and $V$ are learned query, key, and value vectors for the observed months. The head computes
 
@@ -94,9 +94,9 @@ Using the [Syntetos–Boylan–Croston categorization](references.md#intermitten
 
 ## Two evaluation paths
 
-**Guided app and command-line backtest.** For each selected origin and horizon, the tool forms training rows whose target labels were observed by that origin, fits a new model, makes forecasts, then scores them against later actuals. This is a rolling-origin retrospective test. When an external forecast CSV is supplied, every method is compared on the same item, origin, and target rows. Historical external forecasts should have been saved before the corresponding actuals were known.
+**Guided app, planning notebook and command-line backtest.** For each selected origin and horizon, the tool forms training rows whose target labels were observed by that origin, fits a new model, makes forecasts, then scores them against later actuals. This is a rolling-origin retrospective test. When an external forecast CSV is supplied, every method is compared on the same item, origin, and target rows. Historical external forecasts should have been saved before the corresponding actuals were known.
 
-**Technical workbench notebook.** The notebook reserves the last `TEST_ORIGINS` as a final holdout. Training labels must have target dates on or before the **first** test origin. Optional hyperparameter search uses earlier rolling validation folds only. It then fits **one model** on the pre-holdout training data and scores that fixed model across the holdout origins. Later holdout origins can use actuals that became known by those origins as lag inputs, but model parameters stay fixed during the holdout. After evaluation, a separate final model may be trained on all observed history for future use. Changing settings after looking at the holdout score uses up that holdout as an unbiased test; evaluate on new later data before making a strong performance claim.
+**Advanced Random Forest workbench.** The notebook reserves the last `TEST_ORIGINS` as a final holdout. Training labels must have target dates on or before the **first** test origin. Optional hyperparameter search uses earlier rolling validation folds only. It then fits **one model** on the pre-holdout training data and scores that fixed model across the holdout origins. Later holdout origins can use actuals that became known by those origins as lag inputs, but model parameters stay fixed during the holdout. After evaluation, a separate final model may be trained on all observed history for future use. Changing settings after looking at the holdout score uses up that holdout as an unbiased test; evaluate on new later data before making a strong performance claim.
 
 For either path, publish the item and month coverage, forecast horizon, number of origins, model settings, baseline definitions, and the date each input would have been available. Tashman's [rolling-origin review](references.md#rolling-origin-evaluation) motivates evaluating forecasts at multiple historical decision points. A prospective test with forecasts archived before outcomes occur is stronger evidence of operating performance than a retrospective simulation.
 

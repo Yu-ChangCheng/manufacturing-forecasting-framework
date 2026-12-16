@@ -1,4 +1,4 @@
-"""Regenerate the editable tutorial notebook without saved private outputs."""
+"""Regenerate the advanced Random Forest workbench without saved private outputs."""
 
 from pathlib import Path
 
@@ -292,7 +292,7 @@ notebook = nbf.v4.new_notebook(cells=cells, metadata={
     "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
     "language_info": {"name": "python"},
 })
-destination = ROOT / "notebooks" / "monthly_demand_workbench.ipynb"
+destination = ROOT / "notebooks" / "random_forest_workbench.ipynb"
 destination.parent.mkdir(exist_ok=True)
 nbf.write(notebook, destination)
 print(destination)
