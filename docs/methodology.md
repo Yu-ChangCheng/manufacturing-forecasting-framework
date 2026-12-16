@@ -79,7 +79,7 @@ $$
 q_c=e_{(\min\{n,\lceil(n+1)c\rceil\})}
 $$
 
-and reports $[\max(0,\hat y-q_c),\hat y+q_c]$. Historical prequential ranges at origin $o$ use errors only from origins earlier than $o$; all rows at the same origin are added only after that origin is ranged. Future ranges use completed rolling-backtest errors and are calibrated separately for each model, pooled across selected items.
+and reports $[\max(0,\hat y-q_c),\hat y+q_c]$. The forecast origin is the last observed month. At origin $o$, historical and future ranges use only finite errors with target month $t \le o$, pooled across items for the same model. For example, a forecast issued in January for April first contributes an error at the April origin. Until enough targets have been observed, the range stays blank. When using the Python API with historical forecasts, supply both `origin_month` and `target_month`.
 
 This procedure is influenced by [conformal time-series forecasting](references.md#forecast-uncertainty), but the app does **not** claim exact 90% conditional or item-level coverage. Dependence, distribution shift, pooled heterogeneous items, small calibration samples, and retrospective model selection can all change observed coverage. Treat the output as a transparent historical-error range for planning and scenario discussion.
 

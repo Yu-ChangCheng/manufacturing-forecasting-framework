@@ -59,42 +59,21 @@ def _finite_sample_radius(errors: np.ndarray, coverage: float) -> float:
 
 def add_prequential_intervals(predictions: pd.DataFrame, *, coverage: float = 0.9,
                               min_calibration: int = 10) -> pd.DataFrame:
-    """Add ranges at each origin using errors from strictly earlier origins only.
-
-    Residuals are pooled by model across items. Rows at an origin are calibrated
-    before that origin's actuals are added, preventing same-month leakage.
-    """
-    required = {"origin_month", "model", "forecast_qty", "actual_qty"}
-    missing = required - set(predictions.columns)
-    if missing:
-        raise ValueError(f"Predictions need columns: {sorted(required)}")
-    if not 0 < coverage < 1:
-        raise ValueError("coverage must be between 0 and 1")
-    if type(min_calibration) is not int or min_calibration < 1:
-        raise ValueError("min_calibration must be a positive integer")
-    result = predictions.copy()
-    result["interval_lower"] = np.nan
-    result["interval_upper"] = np.nan
-    result["interval_calibration_n"] = 0
-    for _, model_rows in result.groupby("model", sort=False):
-        earlier_errors: list[float] = []
-        for _, origin_rows in model_rows.groupby("origin_month", sort=True):
-            indices = origin_rows.index
-            result.loc[indices, "interval_calibration_n"] = len(earlier_errors)
-            if len(earlier_errors) >= min_calibration:
-                radius = _finite_sample_radius(np.asarray(earlier_errors), coverage)
-                forecast = result.loc[indices, "forecast_qty"].astype(float)
-                result.loc[indices, "interval_lower"] = np.maximum(0, forecast - radius)
-                result.loc[indices, "interval_upper"] = forecast + radius
-            actual = origin_rows["actual_qty"].to_numpy(dtype=float)
-            forecast = origin_rows["forecast_qty"].to_numpy(dtype=float)
-            earlier_errors.extend(np.abs(actual - forecast).tolist())
-    return result
+    """Range each historical forecast using targets observed by its origin month."""
+    required = {"origin_month", "target_month", "model", "forecast_qty", "actual_qty"}
+    if missing := required - set(predictions.columns):
+        raise ValueError(f"Historical predictions need columns: {sorted(missing)}")
+    return add_future_intervals(predictions, predictions, coverage=coverage,
+                                min_calibration=min_calibration)
 
 
 def add_future_intervals(backtest_predictions: pd.DataFrame, future_forecasts: pd.DataFrame, *,
                          coverage: float = 0.9, min_calibration: int = 10) -> pd.DataFrame:
-    """Calibrate pooled model-level future ranges from archived backtest errors."""
+    """Pool finite errors by model, through each forecast's last observed month.
+
+    For undated tables the caller must supply an already completed archive.
+    Dated calibration needs target_month in history and origin_month in forecasts.
+    """
     required_history = {"model", "forecast_qty", "actual_qty"}
     required_future = {"model", "forecast_qty"}
     if required_history - set(backtest_predictions.columns):
@@ -105,22 +84,43 @@ def add_future_intervals(backtest_predictions: pd.DataFrame, future_forecasts: p
         raise ValueError("coverage must be between 0 and 1")
     if type(min_calibration) is not int or min_calibration < 1:
         raise ValueError("min_calibration must be a positive integer")
-    result = future_forecasts.copy()
+
+    history = backtest_predictions.reset_index(drop=True)
+    result = future_forecasts.reset_index(drop=True).copy()
+    errors = (history["actual_qty"].astype(float) - history["forecast_qty"].astype(float)).abs()
+    calibration = pd.DataFrame({"model": history["model"], "error": errors})
+    requests = result[["model"]].copy()
+    dated = bool({"origin_month", "target_month"} & (set(history) | set(result)))
+    if dated:
+        if "target_month" not in history or "origin_month" not in result:
+            raise ValueError("Dated ranges need target_month in history and origin_month in forecasts")
+        targets = pd.PeriodIndex(history["target_month"], freq="M")
+        origins = pd.PeriodIndex(result["origin_month"], freq="M")
+        if targets.hasnans or origins.hasnans:
+            raise ValueError("Calibration target months and forecast origin months must be present")
+        if "origin_month" in history:
+            issued = pd.PeriodIndex(history["origin_month"], freq="M")
+            if issued.hasnans or (targets <= issued).any():
+                raise ValueError("Each calibration target_month must follow its origin_month")
+        calibration["target_month"] = targets
+        requests["origin_month"] = origins
+        calibration = calibration.sort_values("target_month")
+
+    calibration = calibration[np.isfinite(calibration["error"])]
     result["interval_lower"] = np.nan
     result["interval_upper"] = np.nan
     result["interval_calibration_n"] = 0
-    for model, indices in result.groupby("model", sort=False).groups.items():
-        history = backtest_predictions[backtest_predictions["model"].eq(model)]
-        errors = np.abs(
-            history["actual_qty"].to_numpy(dtype=float)
-            - history["forecast_qty"].to_numpy(dtype=float)
-        )
-        errors = errors[np.isfinite(errors)]
-        result.loc[indices, "interval_calibration_n"] = len(errors)
-        if len(errors) < min_calibration:
-            continue
-        radius = _finite_sample_radius(errors, coverage)
-        forecast = result.loc[indices, "forecast_qty"].astype(float)
-        result.loc[indices, "interval_lower"] = np.maximum(0, forecast - radius)
-        result.loc[indices, "interval_upper"] = forecast + radius
+    for model, model_requests in requests.groupby("model", sort=False):
+        archive = calibration[calibration["model"].eq(model)]
+        model_errors = archive["error"].to_numpy()
+        groups = model_requests.groupby("origin_month", sort=False) if dated else [(None, model_requests)]
+        for origin, rows in groups:
+            count = archive["target_month"].searchsorted(origin, side="right") if dated else len(archive)
+            result.loc[rows.index, "interval_calibration_n"] = count
+            if count >= min_calibration:
+                radius = _finite_sample_radius(model_errors[:count], coverage)
+                forecast = result.loc[rows.index, "forecast_qty"].astype(float)
+                result.loc[rows.index, "interval_lower"] = np.maximum(0, forecast - radius)
+                result.loc[rows.index, "interval_upper"] = forecast + radius
+    result.index = future_forecasts.index
     return result

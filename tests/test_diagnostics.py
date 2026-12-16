@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from mfg_forecast.core import croston_sba
 from mfg_forecast.diagnostics import (
@@ -33,6 +34,7 @@ def test_prequential_ranges_never_use_same_origin_actuals():
         for item, error in enumerate(errors):
             rows.append({
                 "origin_month": month, "item_id": str(item), "model": "m",
+                "target_month": month + pd.DateOffset(months=1),
                 "forecast_qty": 10.0, "actual_qty": 10.0 + error,
             })
     result = add_prequential_intervals(pd.DataFrame(rows), coverage=0.8, min_calibration=2)
@@ -55,3 +57,34 @@ def test_future_ranges_use_backtest_errors_by_model():
     assert result["interval_calibration_n"] == 5
     assert np.isclose(result["interval_lower"], 18)
     assert np.isclose(result["interval_upper"], 22)
+
+
+def test_three_month_ranges_wait_for_actuals_and_ignore_future_changes():
+    origins = pd.date_range("2025-01-01", periods=6, freq="MS")
+    history = pd.DataFrame({
+        "model": "forest", "origin_month": origins,
+        "target_month": origins + pd.DateOffset(months=3),
+        "forecast_qty": 10., "actual_qty": [11., 13., 19., 20., 21., 22.],
+    }).sample(frac=1, random_state=7)
+    result = add_prequential_intervals(history, min_calibration=2).sort_values("origin_month")
+    assert result["interval_calibration_n"].tolist() == [0, 0, 0, 1, 2, 3]
+    assert result["interval_upper"].iloc[:4].isna().all()
+    assert result["interval_upper"].iloc[4:].tolist() == [13., 19.]
+
+    # As of May, the January and February errors are known, including May's actual.
+    cutoff = pd.Timestamp("2025-05-01")
+    changed = history.copy()
+    changed.loc[changed["target_month"] > cutoff, "actual_qty"] = 10000.
+    future = history.drop(columns="actual_qty")
+    ranges = add_future_intervals(changed, future, min_calibration=2).sort_values("origin_month")
+    columns = ["interval_lower", "interval_upper", "interval_calibration_n"]
+    pd.testing.assert_frame_equal(ranges.iloc[:5][columns], result.iloc[:5][columns])
+    assert ranges.iloc[5]["interval_upper"] > result.iloc[5]["interval_upper"]
+
+
+def test_historical_ranges_require_observation_dates():
+    history = pd.DataFrame({
+        "model": ["a"], "origin_month": ["2025-01-01"], "forecast_qty": [5], "actual_qty": [6],
+    })
+    with pytest.raises(ValueError, match="target_month"):
+        add_prequential_intervals(history)
