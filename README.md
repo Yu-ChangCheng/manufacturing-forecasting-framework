@@ -15,6 +15,8 @@ Demand Forecast Lab lets a manufacturing team replay that conversation with its 
 
 ## Walk through the app
 
+<img src="docs/parcel-hop.gif" width="48" alt="" /> Follow the orange parcel from a forecast to a purchase order.
+
 ![Seven screens from the live app show the seasonal demo, product selector, shortage weight, demand reveal, order comparison, pilot download and the same CSV reopened for review.](docs/forecasting-app-tour.gif)
 
 Choose **Run seasonal demo**, then **DEMO-04** under **Planning item**. Follow that product from **Model comparison** to **Past forecasts** and **Order check**. Once the team chooses an order, save the dated estimates in **Future forecast → Save a pilot**. Reopen the CSV in **Pilot review → Open my sheet** when actual demand arrives. [Read the walkthrough at your own pace](docs/getting-started.md)
@@ -23,7 +25,7 @@ Choose **Run seasonal demo**, then **DEMO-04** under **Planning item**. Follow t
 
 Open **Pilot review → Try the fictional example**. On trays, the buyer ordered **60** and demand reached **62**. On cartons, the model forecast **120** against last year's **90**, and customers needed **116**. Looking at both lines, the team can see which estimate came closer on the product each person buys or sells.
 
-![A little carton rolls toward the loading dock at a $3 freight quote, pauses at the $6 tie and parks at $7. Waiting costs $128 in all three scenarios.](docs/parcel-freight-tour.gif)
+![The orange parcel hops toward the loading dock at a $3 freight quote, pauses at the $6 tie and stays put at $7. Waiting costs $128 in all three scenarios.](docs/parcel-freight-tour.gif)
 
 **What would you pay to keep a delivery on time?** In **Order check**, try a different carton order. With 30 on the shelf and 20 due, buying 70 would cover the model's forecast of 120. If the delivery slips and demand reaches 116, the buyer is 16 cartons short. At an assumed $8 per carton short and $2 per carton left over, paying $3 per carton to rush the delivery makes sense. At $6 the two options tie. Try your supplier's quote and see where your decision changes. [See the cost breakdown](docs/order-cost-comparison.png)
 
@@ -44,7 +46,7 @@ For the target month, $A$ is supply available on time, $D$ is demand and $E$ is 
 
 Start with the rule your team uses today. In **Run seasonal demo**, the app chooses a challenger using earlier months, then checks it on later ones. If you have your sales team's dated forecasts, use those as the reference. Compare both on the same products and months, then look at the item you're about to order. [Research on when planners improve a forecast](docs/references.md#sales-knowledge-and-the-model-forecast)
 
-![A visor-wearing carton counts penalty points. Ridge wins on DEMO-04 at equal weights and at three points per unit too low. At eight points, last year's rule wins.](docs/forecast-priority-tour.gif)
+![Our orange parcel follows the penalty score. Ridge wins on DEMO-04 at equal weights and at three points per unit too low. At eight points, last year's rule wins.](docs/forecast-priority-tour.gif)
 
 **Try the switch.** For DEMO-04, set **Which miss matters more? → Custom** to **8**. Last year's rule had more excess forecast units, but it never forecast too low in the three check months. With shortages weighted that heavily, it earns **216.0 points** against ridge's **230.8**. Lower is better. [See the quantities behind the scores](docs/getting-started.md#decide-which-miss-matters)
 

@@ -54,6 +54,9 @@ async function capture() {
     await shot("reveal", text("Reveal actual demand"), 110);
     await tab("Order check");
     await page.getByRole("heading", { name: /DEMO-04.*order/ }).waitFor();
+    const parcel = page.locator(".order-decision img.parcel-cart");
+    await parcel.evaluate(img => img.decode());
+    assert.ok(await parcel.evaluate(img => img.naturalWidth > 0 && getComputedStyle(img).animationName === "none"));
     await shot("order", page.locator(".order-decision"), 53);
     await tab("Future forecast");
     await text("Save a pilot").click();

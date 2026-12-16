@@ -1,9 +1,19 @@
 """Interactive one-cycle order check for the forecast and pilot pages."""
 
+from base64 import b64encode
+from functools import lru_cache
+from importlib.resources import files
+
 import altair as alt
 import streamlit as st
 
 from .order_check import COST_COLORS, COST_LABELS, DEMO_ASSUMPTIONS, STEPS, order_scenarios
+
+
+@lru_cache(maxsize=1)
+def _parcel_src():
+    image = files("mfg_forecast").joinpath("assets", "parcel.png").read_bytes()
+    return "data:image/png;base64," + b64encode(image).decode("ascii")
 
 
 @st.fragment
@@ -45,8 +55,8 @@ def order_check(forecast: float, demand: float | None, *, key: str, demo: bool):
             choice, motion = "Wait for delivery", "parked"
             why = f"Waiting for {delayed:,} units costs ${difference:,.2f} less this cycle."
         st.html(f'<section class="order-decision"><div><h3>{choice}</h3><p>{why}</p></div>'
-                f'<span class="parcel-track {motion}" aria-hidden="true"><i class="parcel-cart">'
-                '<i class="parcel-face"></i><i class="parcel-wheels"></i></i></span></section>')
+                f'<span class="parcel-track {motion}" aria-hidden="true">'
+                f'<img class="parcel-cart" alt="" src="{_parcel_src()}"></span></section>')
         options = []
         for label, row in (("Wait for delivery", late), ("Expedite", rush)):
             options.append(f'<section><h4>{label}</h4><strong>${row.cost:,.2f}</strong>'

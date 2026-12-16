@@ -30,3 +30,6 @@ mfg-forecast = "mfg_forecast.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+mfg_forecast = ["assets/*.png"]

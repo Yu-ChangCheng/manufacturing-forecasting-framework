@@ -10,12 +10,13 @@ from mfg_forecast.core import backtest, load_history
 from mfg_forecast.diagnostics import paired_directional_misses
 from mfg_forecast.order_check import DEMO_ASSUMPTIONS, order_scenarios
 from mfg_forecast.selection import check_models, guided_models
+from parcel_sprite import parcel
 from render_planning_stories import GREEN, INK, MINT, MUTED, PAPER, PEACH, ROOT, RUST, label
 
 
 CAPTURES = ROOT / "outputs/ui-tour"
 DOCS = ROOT / "docs"
-CREAM, WARM, PALE = "#FFFDF6", "#E2AD71", "#DFEBE2"
+CREAM = "#FFFDF6"
 TOUR = [
     ("workspace", "Start with the seasonal demo", "Run the example with six fictional packaging products."),
     ("item", "Pick the product you buy", "Choose DEMO-04. This selection follows you through the order check."),
@@ -25,36 +26,6 @@ TOUR = [
     ("save", "Save the forecasts before orders close", "Open Future forecast, expand Save a pilot and download the sheet."),
     ("review", "Come back when the month closes", "In Pilot review, open that CSV and enter actual demand to score the forecasts."),
 ]
-
-
-def parcel(image, center, width, p, *, visor=False, tilt=0):
-    """The guide rides a tiny trolley. Draw large so its face survives GIF quantization."""
-    sprite = Image.new("RGBA", (170, 148))
-    d = ImageDraw.Draw(sprite)
-    d.rounded_rectangle((23, 44, 138, 115), 12, fill=WARM, outline="#61422F", width=4)
-    d.polygon([(24, 47), (42, 25), (128, 25), (138, 46)], fill="#F5CC94", outline="#61422F", width=3)
-    d.polygon([(78, 26), (98, 26), (93, 46), (68, 46)], fill="#FFF1CE")
-    d.rectangle((69, 46, 92, 61), fill="#FFDFAB")
-    for x in (51, 101):
-        if .58 < p < .68:
-            d.line((x, 77, x+10, 77), fill=INK, width=4)
-        else:
-            d.ellipse((x, 69, x+10, 81), fill=INK)
-            d.ellipse((x+2, 70, x+5, 73), fill=CREAM)
-    for x in (41, 106):
-        d.ellipse((x, 85, x+15, 91), fill="#D58671")
-    d.arc((70, 75, 91, 92), 10, 168, fill=INK, width=4)
-    if visor:
-        d.rounded_rectangle((29, 36, 133, 48), 5, fill="#286854")
-        d.ellipse((16, 40, 95, 54), fill="#438B6F")
-    d.rounded_rectangle((16, 111, 147, 123), 6, fill="#56907A", outline=INK, width=3)
-    for x in (33, 112):
-        d.ellipse((x, 120, x+20, 140), fill=INK)
-        d.ellipse((x+6, 126, x+14, 134), fill="#D2E6D7")
-    sprite = sprite.rotate(tilt, Image.Resampling.BICUBIC).resize(
-        (width, round(148*width/170)), Image.Resampling.LANCZOS)
-    x, y = center
-    image.paste(sprite, (round(x-sprite.width/2), round(y-sprite.height/2)), sprite)
 
 
 def save_loop(name, scene_count, render, steps=20, hold=2200):
@@ -111,7 +82,7 @@ def walkthrough():
         for j in range(len(TOUR)):
             xdot = 24+j*18
             d.ellipse((xdot, 486, xdot+8, 494), fill=GREEN if j <= i else "#CED9CE")
-        parcel(page, (919+35*ease, 467-2*sin(pi*p)), 59, p, tilt=3*sin(2*pi*p))
+        parcel(page, (919+35*ease, 469), 57, p)
         return page
     return frame
 
@@ -156,7 +127,7 @@ def priority_loop():
         page, d = mini("Which forecast earns the lower score?", "DEMO-04   /   FICTIONAL CHECK MONTHS",
                        f"{weight}× for a unit too low")
         d.line((37, 231, 280, 231), fill="#71A896", width=2)
-        parcel(page, (138+8*sin(pi*p), 191-4*sin(pi*p)), 112, p, visor=True, tilt=4*sin(2*pi*p))
+        parcel(page, (138+8*sin(pi*p), 191), 89, p)
         # One bead per penalty point makes the 1x, 3x and 8x settings visible.
         for k in range(weight):
             x = 225+15*(k%3)
@@ -190,7 +161,7 @@ def freight_loop():
             d.line((x, 232, x+9, 232), fill="#668F7E", width=2)
         diff = wait.cost-rush.cost
         travel = 136*(p*p*(3-2*p)) if diff > 0 else 0
-        parcel(page, (80+travel, 187-2*sin(3*pi*p)), 83, p, tilt=3*sin(2*pi*p))
+        parcel(page, (80+travel, 190), 74, 2*p, energy=1 if diff > 0 else .16)
         if diff < 0:
             label(d, 118, 153-round(7*p), "z", 17, MINT, "bold")
         entries = [("Wait for delivery", wait.cost, f"${wait.cost:.0f}"),

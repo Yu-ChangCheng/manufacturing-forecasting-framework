@@ -10,6 +10,7 @@ import pandas as pd
 from PIL import Image, ImageDraw
 
 from mfg_forecast.core import _fit_forest, _rf_features, backtest, load_history
+from parcel_sprite import parcel, scene_palette
 from render_planning_stories import font
 
 
@@ -86,8 +87,9 @@ class Card:
     def finish(self, note, source, progress):
         self.text(28, 466, note, 18, INK, "bold")
         self.text(28, 494, source, 15, MUTED)
-        self.box((769, 481, 1038, 486), "#CFD9D0", 2)
-        self.box((769, 481, 770+268*progress, 486), "#267665", 2)
+        self.box((769, 496, 1038, 500), "#CFD9D0", 2)
+        self.box((769, 496, 770+268*progress, 500), "#267665", 2)
+        parcel(self.image, ((785 + 238*progress)*SCALE, 495*SCALE), 32*SCALE, 4*progress, energy=.55)
         return self.image.resize(SIZE, Image.Resampling.LANCZOS)
 
 
@@ -322,7 +324,7 @@ def render(name):
     sample = Image.new("RGB", (532, 257*6))
     for i, t in enumerate((0., .18, .37, .66, .88, 1.)):
         sample.paste(frame(t).resize((532, 257)), (0, i*257))
-    palette = sample.quantize(colors=192)
+    palette = scene_palette(sample, 192)
     steps = 144 if name in ("forecasts", "backtest") else 100
     frames = [frame(i/steps).quantize(palette=palette, dither=Image.Dither.NONE) for i in range(steps+1)]
     durations = [80] * len(frames)

@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from mfg_forecast.core import backtest, load_history
 from mfg_forecast.pilot import score_pilot
 from mfg_forecast.order_check import COST_COLORS, DEMO_ASSUMPTIONS, STEPS, order_scenarios
+from parcel_sprite import parcel
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,20 +52,12 @@ def stage(section, heading, lines, scene, progress, *, pilot=False):
         fraction = 1 if i < scene else progress if i == scene else 0
         if fraction:
             d.rounded_rectangle((x, 437, x + max(1, round(36*fraction)), 441), radius=2, fill=accent)
+    parcel(image, (482 + 205*(scene + progress)/steps, 438), 40, progress)
     return image, d
 
 
-def carton(d, x, y, n):
-    # The three faces share edges so their tape and item labels travel with the belt.
-    d.polygon([(x,y),(x+30,y-14),(x+79,y-3),(x+50,y+12)], fill="#F4D1A1")
-    d.polygon([(x,y),(x+50,y+12),(x+50,y+62),(x,y+49)], fill="#D5A876")
-    d.polygon([(x+50,y+12),(x+79,y-3),(x+79,y+47),(x+50,y+62)], fill="#AF7E56")
-    d.polygon([(x+19,y+5),(x+28,y+7),(x+58,y-8),(x+49,y-10)], fill="#FCEDD4")
-    d.polygon([(x+19,y+5),(x+28,y+7),(x+28,y+22),(x+19,y+20)], fill="#F1E4CE")
-    label(d, x+5, y+20, f"{n:02}", 16, "#483925", "bold")
-
-
-def belt(d, p):
+def belt(page, p):
+    d = ImageDraw.Draw(page)
     label(d, 495, 48, "PACKING LINE", 17, MINT, "mono")
     # Roof lights, loading bays, and the moving belt give the opening a physical setting.
     for x in (520, 674, 828):
@@ -81,7 +74,7 @@ def belt(d, p):
     for x in (530, 722, 923):
         d.line((x,340,x,367), fill="#86A99C", width=5)
     for i in range(4):
-        carton(d, 494+108*i+round(58*p), 243, i+1)
+        parcel(page, (535 + 108*i + 52*p, 270), 78, p+i*.24, energy=.18)
     label(d, 495, 373, "Next month's order is still open.", 17, "#E2EEE2")
 
 
@@ -114,7 +107,7 @@ def buying_story():
         if scene == 0:
             page, d = stage("At the packing line", ["Would you switch", "all six products?"],
                             ["Replay six monthly orders."], scene, p)
-            belt(d, p)
+            belt(page, p)
         elif scene == 1:
             page, d = stage("The first answer", ["The forest wins", "across the plant."],
                             [f"{total['seasonal_naive']-total['random_forest']:.0f} fewer cases missed.", "Now check each product."], scene, p)
