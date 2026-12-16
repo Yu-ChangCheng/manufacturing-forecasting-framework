@@ -17,6 +17,15 @@ def test_guide_checks_locked_challenger_against_saved_forecast():
     result = check_models(rows)
     assert (result.candidate, result.choice, result.reference) == ("ridge", "ridge", "external_benchmark")
     assert list(result.gain) == [2, 2, -1]
+    assert result.gain_without_best_month == 1
+
+
+def test_remove_best_month_can_reverse_a_majority_win():
+    rows = forecasts({"naive": [10] * 6, "seasonal_naive": [20] * 6,
+                      "ridge": [2] * 3 + [0, 9, 15]})
+    result = check_models(rows)
+    assert result.pilot
+    assert result.gain_without_best_month == -4
 
 
 def test_one_large_win_is_insufficient_and_ties_keep_reference():

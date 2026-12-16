@@ -25,6 +25,7 @@ from mfg_forecast.diagnostics import (
     demand_profiles,
 )
 from mfg_forecast.prepare import prepare_monthly_data
+from mfg_forecast.pilot_ui import review_pilot, save_pilot
 from mfg_forecast.selection import ModelCheck, check_models, guided_models
 from mfg_forecast.transformer import TransformerConfig
 
@@ -224,6 +225,19 @@ def _model_guide(check: ModelCheck | None) -> str:
     for column, method in [(left, check.reference), (middle, check.candidate)]:
         column.metric(f"{MODEL_NAMES[method]} · units missed", f"{check.errors[method].sum():,.1f}")
     right.metric("Months the challenger won", f"{wins} / {len(later)}")
+    if check.gain.sum() > 0:
+        best = check.gain.idxmax()
+        balance = check.gain_without_best_month
+        if balance > 0:
+            sensitivity = f"the challenger still misses by {balance:,.1f} fewer units in total"
+        elif balance < 0:
+            sensitivity = f"the reference leads by {abs(balance):,.1f} units of total error"
+        else:
+            sensitivity = "the two methods tie on total error"
+        stress_check = (f"Leave out {best:%B %Y}, the challenger's strongest month, and {sensitivity} "
+                        f"across the remaining {len(later) - 1} months.")
+        st.write(stress_check)
+        summary += " " + stress_check
     with st.expander("See the later months and the decision rule"):
         st.caption("Positive bars mean fewer units missed by the challenger. A zero is a tie.")
         st.bar_chart(check.gain.rename("Units of error avoided").rename_axis("Target month"),
@@ -302,6 +316,10 @@ def _report(source: str, note: str, history: pd.DataFrame, items: list[str], hor
 def main() -> None:
     st.set_page_config(page_title="Demand Forecast Lab", page_icon="📈", layout="wide")
     st.html(ROOT / "docs" / "app-header.html")
+    workflow = st.radio("What would you like to do?", ["Prepare a forecast", "Review a saved pilot"], horizontal=True)
+    if workflow == "Review a saved pilot":
+        review_pilot(ROOT / "examples" / "packaging_pilot.csv", MODEL_NAMES)
+        return
     st.header("Demand history", anchor="demand-history")
     history, source, note = _history()
     summary, overview = st.columns([1, 2.5])
@@ -488,6 +506,15 @@ def main() -> None:
             else:
                 st.write(f"Look for **{MODEL_NAMES[check.choice]}** in the table below. "
                          "The recommendation covers the items and months in the scored comparison.")
+            with st.expander("Save a pilot"):
+                earlier = predictions.loc[predictions.target_month.isin(check.selection_months), "item_id"]
+                later = predictions.loc[predictions.target_month.isin(check.errors.index), "item_id"]
+                eligible = set(earlier) & set(later)
+                if eligible:
+                    st.caption(f"Includes {len(eligible)} of {len(chosen)} selected items observed in both comparison periods.")
+                    save_pilot(future[future.item_id.isin(eligible)], check, MODEL_NAMES, source)
+                else:
+                    st.info("No item was scored in both periods. Try a comparison with more overlapping items.")
         future_view = future.pivot(index="item_id", columns="model", values="forecast_qty")
         future_view = future_view.reindex(index=chosen, columns=model_ids)
         future_view = future_view.rename(columns=MODEL_NAMES).rename_axis(index="Item", columns=None)

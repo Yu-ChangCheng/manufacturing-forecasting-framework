@@ -32,6 +32,12 @@ class ModelCheck:
         return self.errors[self.reference] - self.errors[self.candidate]
 
     @property
+    def gain_without_best_month(self) -> float:
+        """Total paired gain after removing one most favorable check month."""
+        gain = self.gain
+        return float(gain.drop(index=gain.idxmax()).sum())
+
+    @property
     def pilot(self) -> bool:
         gain = self.gain
         return bool(self.led_earlier and gain.sum() > 0 and gain.gt(0).sum() > len(gain) / 2)

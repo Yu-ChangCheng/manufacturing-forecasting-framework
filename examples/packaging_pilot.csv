@@ -1,0 +1,3 @@
+data_source,origin_month,target_month,item_id,reference_method,reference_qty,challenger_method,challenger_qty,order_qty,actual_qty,rush_orders,closing_stock
+Fictional packaging exercise,2025-11-01,2025-12-01,Carton A,seasonal_naive,90,ridge,120,120,116,0,4
+Fictional packaging exercise,2025-11-01,2025-12-01,Tray B,seasonal_naive,60,ridge,48,60,62,1,0

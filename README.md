@@ -31,7 +31,19 @@ You need to know **what you order, how much you sold each month, and how far ahe
 
 Both runs forecast one month ahead. The app uses earlier results to choose a challenger and then checks it on later months that played no part in that choice. A pilot requires a smaller total miss **and** wins in a majority of the later months, as well as a lead in the earlier comparison. If the gains fail to repeat, the app recommends keeping the reference. If you supply your team’s saved forecasts, those become the reference. [Try both datasets](docs/getting-started.md) · [Car-parts data and limitations](docs/public-data.md)
 
-**What could 118 fewer units of forecast error mean to a plant?** In the fictional packaging run, the estimate was closer to actual orders by that many units across three months. A buyer can now ask a more concrete question: would using it for the next order have changed the number of cases purchased, given the supplier’s case size and minimum order? Save both forecasts before ordering, log the purchase and any override, then count rush orders, shortages and leftover cases when the month closes. A second plant can repeat the same comparison with its own history on a local computer. That gives small teams a common way to evaluate a purchasing change without sharing customer data.
+**Did one good month carry the result?** In the packaging demo, October accounts for about 82 of the 118 units of improvement. Leave October out and direct ridge still misses by **36 fewer units** across November and December. The app runs this check whenever the challenger reduces total error. The buyer can then try the pair on the next real order.
+
+## Try a purchasing pilot
+
+Open **Review a saved pilot → Try the fictional example**. The carton buyer ordered 120 units and demand closed at 116. The challenger forecast 120, while last year’s rule forecast 90. That is **22 fewer units of error on cartons**. For trays the same challenger did worse by **12 units**. Click the tray’s actual demand cell and change 62 to 48 to see why the portfolio total alone can hide an important difference.
+
+![Pilot review of two fictional packaging items. Absolute error falls from 28 to 18 units across the pair, with cartons improving and trays worsening.](docs/pilot-review.png)
+
+| When | What to do with your own data |
+|---|---|
+| Before ordering | Run the guided comparison. In **Future forecast → Save a pilot**, record the units ordered and download the dated sheet with both forecasts. |
+| When orders close | Open **Review a saved pilot → Open my sheet**. Enter actual demand. Record any rush orders and stock left if you track them. |
+| At the next planning meeting | Compare the item-level misses with the order you placed and any rush orders you recorded. Download the review, including pending items. You can reopen it as more orders close. |
 
 ## What the planner discovers
 
@@ -70,7 +82,7 @@ On Windows, install Python 3.11 or newer and double-click **START_APP.bat**. It 
 | **Replay the last six decisions.** What could we have known when we ordered? | Choose **Seasonal demo**, set **Forecast horizon** to **1 month** and **Past forecast dates** to **6**. Keep **Guide me** and select **Run backtest**. |
 | **Check the portfolio.** Was the improvement consistent across months? | Open **Model comparison**. Read the weighted error (WAPE), then inspect **Error over time** for the months behind the ranking. |
 | **Investigate an exception.** Why stick with last year’s number for DEMO-01? | Open **Error analysis**, choose **Random Forest**, and find DEMO-01 in the item table. In **Past forecasts**, select that item to see the misses against actual demand. |
-| **Record the next decision.** What will we check when orders close? | Open **Future forecast** and select **Download forecast CSV**. Keep the dated estimates and record any planner override separately. When actuals arrive, score both on the same items. |
+| **Record the next decision.** What will we check when orders close? | Open **Future forecast → Save a pilot** to follow the pair into the next order cycle. **Download forecast CSV** also exports estimates from every method. |
 
 <details>
 <summary>Launch manually from PowerShell</summary>
