@@ -20,6 +20,8 @@ The browser opens a page served on your computer. Use **Workspace**, **Forecast*
 
 ## 2. Learn with the fictional Random Forest example
 
+Play the featured forecast replay on **Workspace**. It pauses in June and October while actual demand is still hidden. Choose the estimate you would take to the buyer, then watch the white dot appear. To do the same with your own spreadsheet, choose **Use my own file**, run a backtest, and open **Past forecasts**. Pick a product, turn on **Replay one month at a time**, then choose **Reveal actual demand** when you have made your call.
+
 On the workspace, choose **Run seasonal demo**. It opens a completed comparison for six fictional items with a repeating yearly pattern and random noise. Choose **New forecast** on the results page to open the settings. Move **Past forecast dates** to **12** and click **Run backtest** to test every month of 2025 and reproduce the [illustrated result](random-forest-demo.md). Random Forest performs well on this designed example because its inputs include the calendar month and recent demand. Its score does not predict how well it will perform on your data.
 
 Choose **New forecast → Public car-parts data** to see a less regular public dataset. Keep the default items, one-month horizon, and six past forecast dates. Click the same run button. This small Monash car-parts sample from Hugging Face contains intermittent demand and some zeros that the source originally inserted for missing observations. Random Forest does not lead on the ±25% hit rate here; inspect both the metric table and chart. Read the [source and attribution note](public-data.md) before quoting any result.

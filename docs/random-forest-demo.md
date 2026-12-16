@@ -40,6 +40,12 @@ WAPE is total absolute error divided by total actual quantity, so lower is bette
 
 ## The four cards in numbers
 
+The [forecast replay video](forecast-replay.mp4) uses the same frames as the README animation. The player in **Workspace** lets you pause or scrub through the year. If you regenerate the forecast GIF, you can refresh the browser-ready video with FFmpeg from the repository root:
+
+```sh
+ffmpeg -y -ignore_loop 1 -i docs/forecast-card-forecasts.gif -an -vf fps=25 -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p -movflags +faststart docs/forecast-replay.mp4
+```
+
 The cards use DEMO-04, the same fictional product shown in the chart above. The first three draw their values from the framework's one-month-ahead forecasts. The fourth is a planning exercise.
 
 | Card | What to look for |

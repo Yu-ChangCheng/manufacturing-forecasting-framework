@@ -3,11 +3,15 @@
 [![CI](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-Imagine a sales rep gets a call on Thursday. A customer has moved a store display into next month, and the buyer has until Friday to order trays. The model expects demand for 48. Last year's figure was 60. **Would you change the order after that call?**
+**You have to book packaging on Friday. Last year's sales suggest 265 cases. The Random Forest expects 186. Which number would you take to the buyer?**
 
-Demand Forecast Lab gives sales and purchasing a shared starting point for that conversation. Bring a sales spreadsheet, compare your team's forecast with a model, and see what each would mean in units. The rep can explain what changed at the customer. The buyer can check stock and freight before choosing how much to order. Next month, reopen the sheet and see how it turned out.
+![Replay of twelve fictional months. Three forecasts appear before demand is revealed. The clip pauses in June and October so you can make your own call.](docs/forecast-card-forecasts.gif)
 
-**[Watch the forecast replay](#which-forecast-should-i-try)** · **[See a year of public results](docs/car-parts-replay/README.md)** · **[Run the local app](#start-here-guided-local-app)**
+Watch **October** in this fictional replay. With 79 cases between those estimates, a rep has a good reason to call the customer. Was last October unusually busy? The white dot lands at **164 cases**. Now watch **June**. Customers needed **283**. Last year's rule called for **285**.
+
+Demand Forecast Lab lets a manufacturing team replay that conversation with its own sales history. Open a spreadsheet, choose a product, and see the forecasts you could have made before orders arrived. Sales brings what it knows about the customer. Purchasing can test how much to order with the stock on hand and a supplier's freight quote.
+
+**[Try it with your spreadsheet](#start-here-guided-local-app)** · **[Download the replay (MP4)](https://raw.githubusercontent.com/Yu-ChangCheng/manufacturing-forecasting-framework/main/docs/forecast-replay.mp4)** · **[Read the replay in numbers](docs/random-forest-demo.md#the-four-cards-in-numbers)**
 
 ## Try a purchasing pilot
 
@@ -26,10 +30,6 @@ For the target month, $A$ is supply available on time, $D$ is demand and $E$ is 
 ## Which forecast should I try?
 
 Start with the rule your team uses today. In **Run seasonal demo**, the app chooses a challenger using earlier months, then checks it on later ones. If you have your sales team's dated forecasts, use those as the reference. Compare both on the same products and months, then look at the item you're about to order. [Research on when planners improve a forecast](docs/references.md#sales-knowledge-and-the-model-forecast)
-
-![Twelve months of forecasts for fictional product DEMO-04. Forest, ridge and last year's rule appear before each white actual-demand dot.](docs/forecast-card-forecasts.gif)
-
-**Watch June.** The forest forecast 251 cases and the ridge model forecast 243. Last year's figure was 285. When customers needed 283, that simple rule came within two cases. In October the forest came closest. Open a card below to see how the forecasts were made, tested and put to work. [Read the numbers without animation](docs/random-forest-demo.md#the-four-cards-in-numbers)
 
 <details>
 <summary><strong>Inside the forest</strong> · Follow one tree, then watch 120 estimates form a forecast</summary>
@@ -68,7 +68,9 @@ python -m streamlit run streamlit_app.py
 | What you want to do | Where to go |
 |---|---|
 | Try a forecast with no setup decisions | **Workspace → Run seasonal demo** |
-| Play a model, backtest or planning-time clip | **Workspace → Watch a forecast replay** |
+| Pause or scrub the featured replay | Use the player at the top of **Workspace** |
+| Make the same comparison for your own product | **Forecast results → Past forecasts → Replay one month at a time** |
+| Play a model, backtest or planning-time clip | **Workspace → More planning clips** |
 | See where a model wins and loses over a year | **Workspace → Explore the public car-parts replay** |
 | Check inventory and a supplier quote | **Forecast results → Order check** |
 | Record an upcoming decision | **Future forecast → Save a pilot** before demand is known |

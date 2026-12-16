@@ -14,25 +14,22 @@ def masthead(home, forecast, pilot):
 
 def workspace(forecast, pilot, docs):
     with st.container(key="feature"):
-        copy, art = st.columns([1.18, 1], vertical_alignment="center")
-        with copy:
-            st.html('<div class="feature-copy"><small>Seasonal packaging demo</small>'
-                    '<h1>Plan the next order.</h1><p>Bring two numbers to the planning meeting. '
-                    'See where the forecasts disagree, then try the order you would place.</p></div>')
-            if st.button("Run seasonal demo", type="primary", icon=":material/play_arrow:"):
-                st.session_state.forecast_intent = "demo"
+        copy, action = st.columns([3, 1], vertical_alignment="center")
+        copy.html('<div class="feature-copy"><h1>Plan the next order.</h1>'
+                  '<p>One packaging buyer. Three forecasts. Which would you trust before Friday’s order?</p></div>')
+        with action:
+            if st.button("Use my own file", type="primary", icon=":material/upload_file:"):
+                st.session_state.forecast_intent = "upload"
                 st.switch_page(forecast)
-        art.html('<div class="factory" aria-hidden="true"><div class="bays"></div>'
-                 '<i class="lamp"></i><i class="lamp"></i><i class="lamp"></i>'
-                 '<div class="cartons">' + '<i></i>' * 12 + '</div>'
-                 '<div class="track"></div><div class="legs"></div></div>')
+        st.video(str(docs / "forecast-replay.mp4"))
+        st.caption("Press play. In June and October, pick a forecast before the white demand dot appears.")
 
-    upload, review = st.columns(2)
-    with upload.container(key="upload_card"):
-        st.html('<span class="paper-icon" aria-hidden="true"></span><h2 class="card-title">Forecast your demand</h2>'
-                '<p class="card-copy">Start with dates, item names and quantities from a CSV or Excel file.</p>')
-        if st.button("Use my own file", icon=":material/upload_file:"):
-            st.session_state.forecast_intent = "upload"
+    demo, review = st.columns(2)
+    with demo.container(key="demo_card"):
+        st.html('<span class="paper-icon" aria-hidden="true"></span><h2 class="card-title">Try the seasonal demo</h2>'
+                '<p class="card-copy">Compare six months of forecasts, then check what you would order.</p>')
+        if st.button("Run seasonal demo", icon=":material/play_arrow:"):
+            st.session_state.forecast_intent = "demo"
             st.switch_page(forecast)
     with review.container(key="review_card"):
         st.html('<span class="paper-icon receipt" aria-hidden="true"></span><h2 class="card-title">Review a saved pilot</h2>'
@@ -52,9 +49,9 @@ def workspace(forecast, pilot, docs):
     if st.button("Explore the public car-parts replay", icon=":material/insights:"):
         st.session_state.pilot_source = "Explore public replay"
         st.switch_page(pilot)
-    clips = {"Inside a Random Forest": "forest", "Forecasts and actual demand": "forecasts",
-             "Backtest one month at a time": "backtest", "Estimate planning time": "time"}
-    with st.expander("Watch a forecast replay"):
+    clips = {"Inside a Random Forest": "forest", "Backtest one month at a time": "backtest",
+             "Estimate planning time": "time"}
+    with st.expander("More planning clips"):
         choice = st.selectbox("Animated example", list(clips), index=None, placeholder="Choose a clip")
         if choice:
             st.image(str(docs / f"forecast-card-{clips[choice]}.gif"), width=1064)

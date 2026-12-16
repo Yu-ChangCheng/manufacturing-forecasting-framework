@@ -4,12 +4,25 @@ import pytest
 
 from mfg_forecast.core import croston_sba
 from mfg_forecast.diagnostics import (
+    replay_window,
     add_error_z_scores,
     add_future_intervals,
     add_prequential_intervals,
     compare_item_errors,
     demand_profiles,
 )
+
+
+def test_replay_reveals_only_selected_actual_at_a_multi_month_lead():
+    dates = pd.date_range("2025-01-01", periods=5, freq="MS")
+    chart = pd.DataFrame({"Actual": [10, 12, 14, 16, 18], "Forest": [11.] * 5}, index=dates)
+    pending = replay_window(chart, dates[1], dates[3], reveal_actual=False)
+    revealed = replay_window(chart, dates[1], dates[3], reveal_actual=True)
+    assert pending.index.equals(dates[:4])
+    assert pending.Actual.dropna().tolist() == [10, 12]
+    assert revealed.Actual.dropna().tolist() == [10, 12, 16]
+    assert revealed.Forest.equals(pending.Forest)
+    assert chart.Actual.tolist() == [10, 12, 14, 16, 18]
 
 
 def test_error_z_uses_closed_same_item_method_and_lead_only():

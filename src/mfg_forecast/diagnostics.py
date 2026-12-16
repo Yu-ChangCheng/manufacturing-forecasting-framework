@@ -10,6 +10,16 @@ import pandas as pd
 from .core import validate_history
 
 
+def replay_window(chart: pd.DataFrame, origin: pd.Timestamp, target: pd.Timestamp,
+                  reveal_actual: bool) -> pd.DataFrame:
+    """Show forecasts through the target and demand that had arrived by the origin."""
+    window = chart.loc[:target].copy()
+    window.loc[window.index > origin, "Actual"] = np.nan
+    if reveal_actual:
+        window.at[target, "Actual"] = chart.at[target, "Actual"]
+    return window
+
+
 def add_error_z_scores(predictions: pd.DataFrame) -> pd.DataFrame:
     """Standardize a realized miss against errors that had closed by its forecast origin."""
     original_index = predictions.index

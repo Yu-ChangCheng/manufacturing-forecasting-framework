@@ -234,6 +234,8 @@ def forecast_clip():
         best = min(MODELS, key=lambda key: abs(row[key]-row.actual))
         c.text(783, 401, f"Closest · {MODELS[best][0]}" if seen else "Forecasts come first", 18, MUTED)
         note = "Watch the colored estimates arrive before the white demand dot."
+        if not seen and months[i].month in (6, 10):
+            note = f"{months[i]:%B}  /  You need to book packaging. Which estimate would you take to the buyer?"
         if seen:
             c.halo(x, chart.y(row.actual), 9+5*(phase-.68)/.32, WHITE)
             note = (f"{months[i]:%B}  /  {MODELS[best][0]} came closest. "
@@ -330,6 +332,12 @@ def render(name):
     if name in ("forecasts", "backtest"):
         for idx in (11, 71, 119):
             durations[idx] = 800
+    if name == "forecasts":
+        # Leave time to choose an estimate, then read the outcome in June and October.
+        for month_index in (5, 9):
+            start = month_index * (steps // 12)
+            durations[start+5] = 1800
+            durations[start+11] = 2000
     path = ROOT / "docs" / f"forecast-card-{name}.gif"
     frames[0].save(path, save_all=True, append_images=frames[1:], loop=0, disposal=1,
                    duration=durations, optimize=True)

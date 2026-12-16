@@ -24,6 +24,7 @@ from mfg_forecast.diagnostics import (
     add_prequential_intervals,
     compare_item_errors,
     demand_profiles,
+    replay_window,
 )
 from mfg_forecast.prepare import prepare_monthly_data
 from mfg_forecast.pilot_ui import review_pilot, save_pilot
@@ -191,6 +192,32 @@ def _chart(predictions: pd.DataFrame, item: str) -> None:
         index="target_month", columns="model", values="forecast_qty"
     )
     chart = actual.to_frame().join(model_lines).sort_index()
+    if st.toggle("Replay one month at a time"):
+        months = chart.index.tolist()
+        if len(months) > 1:
+            month = st.select_slider("Month to replay", options=months,
+                                     format_func=lambda date: date.strftime("%b %Y"))
+        else:
+            month = months[0]
+            st.caption(f"Month to replay · {month:%B %Y}")
+        estimates = chart.loc[month].drop("Actual").dropna()
+        actual_qty = chart.at[month, "Actual"]
+        origin = subset.loc[subset.target_month.eq(month), "origin_month"].iloc[0]
+        st.caption(f"Forecasts for {month:%B %Y} use history through {origin:%B %Y}.")
+        show = st.toggle("Reveal actual demand", key=f"reveal_{item}_{origin:%Y%m}_{month:%Y%m}")
+        chart = replay_window(chart, origin, month, reveal_actual=show)
+        if show:
+            misses = (estimates - actual_qty).abs()
+            closest = ", ".join(misses.index[misses.eq(misses.min())])
+            st.write(f"Actual demand was **{actual_qty:,.1f} units**. "
+                     f"**{closest}** came closest, with an absolute error of {misses.min():,.1f} units.")
+        elif len(estimates) > 1:
+            st.write(f"The estimates range from **{estimates.min():,.1f}** to **{estimates.max():,.1f} units**. "
+                     "Which would you take to the buyer?")
+        else:
+            st.write(f"The forecast is **{estimates.iloc[0]:,.1f} units**. Would you plan around that quantity?")
+        st.dataframe(estimates.rename("Forecast units").rename_axis("Method").reset_index(),
+                     hide_index=True)
     plot = st.scatter_chart if len(chart) == 1 else st.line_chart
     plot(chart, x_label="Month forecasted", y_label="Quantity")
 

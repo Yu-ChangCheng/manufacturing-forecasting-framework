@@ -8,16 +8,15 @@
 .lab-mark i { background: var(--mint); height: 7px; }
 .lab-mark i:nth-child(2) { height: 13px; } .lab-mark i:last-child { height: 18px; }
 .st-key-masthead a { border-radius: 99px; white-space: nowrap; }
-.st-key-feature { padding: clamp(1.5rem, 3.5vw, 3rem); overflow: hidden; border-radius: 24px;
-  background: #124c48; color: var(--paper); }
-.feature-copy h1 { color: #fff9ea; font: 500 clamp(2.8rem, 5vw, 4.55rem)/1.04 Georgia, serif;
-  padding: .55rem 0 .85rem; margin: .4rem 0 .1rem; letter-spacing: -.045em; }
-.feature-copy p { color: #e1eee4; font-size: 1.07rem; line-height: 1.55; max-width: 32rem; margin: 0; }
-.feature-copy small { color: var(--mint); font: 600 .82rem/1.4 monospace; }
-.st-key-feature button[kind="primary"] { background: var(--mint); color: var(--ink); border: 1px solid var(--mint);
+.st-key-feature { padding: 0 0 .5rem; }
+.feature-copy h1 { color: var(--ink); font: 500 clamp(2.3rem, 4.2vw, 3.75rem)/1.04 Georgia, serif;
+  padding: 0 0 .5rem; margin: 0; letter-spacing: -.045em; }
+.feature-copy p { color: #425d57; font-size: 1.07rem; line-height: 1.5; margin: 0; }
+.st-key-feature video { display: block; width: 100%; border: 1px solid var(--line); border-radius: 18px; }
+.st-key-feature button[kind="primary"] { background: var(--green); color: var(--paper); border: 1px solid var(--green);
   border-radius: 30px; padding: .52rem 1.2rem; }
 .st-key-feature button[kind="primary"]:hover { background: #d8f4d9; color: #103c36; }
-.st-key-upload_card, .st-key-review_card { border: 1px solid #d9ddcc; padding: 1.4rem 1.6rem;
+.st-key-demo_card, .st-key-review_card { border: 1px solid #d9ddcc; padding: 1.4rem 1.6rem;
   border-radius: 18px; background: #edf1e7; height: 100%; }
 .st-key-review_card { background: #f8ece0; border-color: #e5d6c6; }
 .card-title, .receipt-title, .route-title { color: var(--ink); font: 500 clamp(1.55rem, 2.7vw, 2rem)/1.15 Georgia, serif;
@@ -43,31 +42,10 @@
   border-left: .45rem solid #afe6c0; border-radius: .65rem; }
 .order-decision h3 { color: inherit; font-family: Georgia, serif; margin: 0; padding: 0; }
 .order-decision p { color: #eff4e9; margin: .3rem 0 0; }
-.factory { position: relative; overflow: hidden; width: 100%; height: 220px; background: #1b5851;
-  border-radius: 18px; border: 1px solid #4c7b70; }
-.factory .bays { position: absolute; inset: 39px 18px auto; height: 59px;
-  background: repeating-linear-gradient(90deg,#41776b 0 14%,#31675e 14% 15%,#41776b 15% 28%,transparent 28% 36%);
-  border-radius: 4px; }
-.factory .lamp { position: absolute; top: 9px; width: 28px; height: 12px; border-bottom: 3px solid #efdfad;
-  background: #9cbcad; clip-path: polygon(32% 0,68% 0,100% 100%,0 100%); }
-.factory .lamp:nth-child(2) { left:15%; } .factory .lamp:nth-child(3) { left:48%; } .factory .lamp:nth-child(4) { left:80%; }
-.factory .track { position: absolute; left:0; right:0; top:158px; height:19px; border:4px solid #96b8a5;
-  border-radius: 12px; background: radial-gradient(circle,#aac7b4 2px,transparent 3px) 0 0/18px 11px; }
-.factory .legs { position:absolute; left:8%; right:8%; top:177px; height:21px;
-  background:repeating-linear-gradient(90deg,#83a795 0 4px,transparent 4px 39%); }
-.cartons { display:flex; position:absolute; top:103px; left:-96px; animation: convey 5s linear infinite; }
-.cartons i { display:block; position:relative; width:58px; height:54px; margin-right:38px;
-  background:linear-gradient(90deg,#d7ad7e 0 74%,#ab8059 74%); clip-path:polygon(0 10%,27% 0,100% 8%,100% 87%,74% 100%,0 89%); }
-.cartons i::before { content:""; position:absolute; inset:0 0 68%; background:#f2cda1; clip-path:polygon(0 0,100% 0,100% 28%,74% 80%,0 40%); }
-.cartons i::after { content:""; position:absolute; top:6px; left:17px; width:8px; height:13px; background:#f9e6c7; }
-@keyframes convey { to { transform:translateX(96px); } }
-@media (prefers-reduced-motion: reduce) { .cartons { animation: none; } }
 @media (max-width: 720px) {
   [data-testid="stMainBlockContainer"] { padding-top: 3.1rem; }
   .st-key-masthead { margin-bottom: .45rem; }
   .st-key-masthead [data-testid="stHorizontalBlock"] { flex-wrap: wrap; gap:.2rem; }
   .st-key-masthead [data-testid="stColumn"] { flex: 0 1 auto; width: auto; min-width: 0; }
   .st-key-masthead [data-testid="stColumn"]:first-child { flex-basis:100%; margin-bottom:.35rem; }
-  .factory { height:116px; } .factory .bays { top:14px;height:28px; } .factory .lamp { display:none; }
-  .cartons { top:42px; } .factory .track { top:96px; } .factory .legs { display:none; }
 }
