@@ -4,13 +4,13 @@
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)
 [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-A packaging supplier needs next month’s case count before all the orders are in. The planner starts with what sold in the same month last year. **For which products would a machine-learning forecast have made a smaller miss?**
+A packaging buyer has to order cases before next month’s demand is known. Last year’s sales are on her desk. A model offers a second estimate. **Which number would she use for the product she’s about to order?**
 
-Demand Forecast Lab replays that decision on past months. Each model sees only the history available on the forecast date. The lab compares the forecasts on identical item-months and expresses the difference in the units the planner actually orders.
+Demand Forecast Lab lets her replay that decision on earlier months, then save both estimates for the next purchasing cycle. Every model sees only the history available on the forecast date.
 
 [Help me pick a forecast](#which-forecast-should-i-try) · [Open the app](#start-here-guided-local-app) · [Use my own sales file](#train-on-your-own-data) · [Troubleshoot a forecast](#forecast-troubleshooting) · [Run the notebook](notebooks/monthly_demand_workbench.ipynb)
 
-![Cursor tour of the app with synthetic sales. Set the test window, compare models, inspect item-level errors, and download a forecast.](docs/forecasting-app-tour.gif)
+![A buyer replays six fictional months. The forest misses by 734 cases across six products versus 812 for last year’s rule. On DEMO-01 the rule wins, missing by 38 cases versus 82.](docs/packing-line-story.gif)
 
 ## How many cases did the model miss?
 
@@ -35,9 +35,11 @@ Both runs forecast one month ahead. The app uses earlier results to choose a cha
 
 ## Try a purchasing pilot
 
-Open **Review a saved pilot → Try the fictional example**. The carton buyer ordered 120 units and demand closed at 116. The challenger forecast 120, while last year’s rule forecast 90. That is **22 fewer units of error on cartons**. For trays the same challenger did worse by **12 units**. Click the tray’s actual demand cell and change 62 to 48 to see why the portfolio total alone can hide an important difference.
+In a separate fictional pilot, the buyer commits to 120 cartons. When December’s orders close, she takes the original forecast sheet back to the planning meeting. The cartons and the trays tell different stories.
 
-![Pilot review of two fictional packaging items. Absolute error falls from 28 to 18 units across the pair, with cartons improving and trays worsening.](docs/pilot-review.png)
+![A carton buyer saves forecasts of 90 and 120 before demand closes at 116. The model cuts the carton miss by 22 units but adds 12 units of error on trays.](docs/purchasing-pilot-story.gif)
+
+Open **Review a saved pilot → Try the fictional example**. Change the tray’s actual demand from 62 to 48. Would you make the same choice for trays now? [View the completed sheet](docs/pilot-review.png)
 
 | When | What to do with your own data |
 |---|---|
@@ -47,7 +49,7 @@ Open **Review a saved pilot → Try the fictional example**. The carton buyer or
 
 ## What the planner discovers
 
-The tour above shows how to change the test window. For the worked example below, keep the default six forecast dates. In this fictional run, the team forecasts six items one month ahead. Random Forest reduced the overall miss, yet **only two of the six items improved**.
+To replay the opening story, keep the default six forecast dates and a one-month lead. Random Forest reduced the overall miss, yet **only two of the six items improved**.
 
 | Across the six test months | Same month last year | Random Forest | Error reduction |
 |---|---:|---:|---:|
@@ -92,6 +94,8 @@ Those studies evaluated their own models and manufacturers. Demand Forecast Lab 
 ## Start here: guided local app
 
 On Windows, install Python 3.11 or newer and double-click **START_APP.bat**. It installs the app on first use and opens it in your browser. [Windows launcher](START_APP.bat) · [Setup and troubleshooting](docs/getting-started.md)
+
+![Cursor tour of the app with synthetic sales. Set the test window, compare methods, inspect item-level errors, and download a forecast.](docs/forecasting-app-tour.gif)
 
 | At the planning meeting | In the app |
 |---|---|
