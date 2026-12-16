@@ -4,11 +4,32 @@ import pytest
 
 from mfg_forecast.core import croston_sba
 from mfg_forecast.diagnostics import (
+    add_error_z_scores,
     add_future_intervals,
     add_prequential_intervals,
     compare_item_errors,
     demand_profiles,
 )
+
+
+def test_error_z_uses_closed_same_item_method_and_lead_only():
+    origins = pd.date_range("2024-01-01", periods=7, freq="MS")
+    rows = pd.DataFrame({"origin_month": origins, "target_month": origins + pd.DateOffset(months=2),
+                         "item_id": "A", "model": "ridge", "forecast_qty": 10.,
+                         "actual_qty": [6, 8, 10, 12, 14, 999, 18]})
+    other = rows.assign(actual_qty=500.)
+    mixed = pd.concat([rows, other.assign(item_id="B"), other.assign(model="other"),
+                       other.assign(target_month=origins + pd.DateOffset(months=1))]).sample(frac=1, random_state=8)
+    result = add_error_z_scores(mixed)
+    assert result.index.equals(mixed.index)
+    subset = result[(result.item_id == "A") & (result.model == "ridge")
+                    & (result.target_month == result.origin_month + pd.DateOffset(months=2))].sort_values("target_month")
+    assert subset.error_history_n.tolist() == [0, 0, 1, 2, 3, 4, 5]
+    assert subset.error_z.iloc[:-1].isna().all()
+    assert subset.error_z.iloc[-1] == pytest.approx(8 / np.sqrt(10))
+    assert result[result.item_id == "B"].error_z.isna().all()
+    with pytest.raises(ValueError, match="one row"):
+        add_error_z_scores(pd.concat([rows, rows]))
 
 
 def test_item_comparison_uses_matched_forecasts_and_absolute_errors():

@@ -121,6 +121,24 @@ $$
 
 WAPE gives high-volume rows more influence than the unweighted hit rate. Positive bias means aggregate overforecasting; negative bias means underforecasting. Both ratios are undefined when the total absolute actual quantity is zero, and the tool leaves them blank. No single metric describes every planning cost. Hyndman and Koehler's [forecast-accuracy review](references.md#forecast-accuracy-measures) is useful context for metric choice; it does not establish this repository's ±25% rule.
 
+## Reading the two scores
+
+**R² asks how large the squared misses were relative to the variation in actual demand.** For the rows being inspected, let $\bar y$ be their mean actual quantity. The score is
+
+$$
+R^2=1-\frac{\sum_j(y_j-\hat y_j)^2}{\sum_j(y_j-\bar y)^2}.
+$$
+
+A perfect forecast scores 1 when actuals vary. Matching the squared error of that period's mean scores 0. A worse forecast scores below 0. The mean is a retrospective point of comparison. Buyers can test a usable alternative by comparing against last year's sales or a forecast saved by their team. The framework leaves R² undefined for a single observation or constant actuals. The portfolio table pools all scored rows. The item view recomputes both sums for that product. Products with very different demand levels can give those comparisons different rankings. [Scikit-learn R² definition](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.r2_score.html)
+
+**The error z-score asks whether a completed month's miss was unusual for that forecast.** Define the signed error $e=y-\hat y$ in units. Positive means demand exceeded the estimate. For each item, method and lead time, take only earlier errors whose actual quantities were known by the current forecast origin. With their mean $\bar e$ and sample standard deviation $s_e$, the app displays
+
+$$
+z=\frac{e-\bar e}{s_e}.
+$$
+
+Suppose the last five eligible misses were −4, −2, 0, +2 and +4 cases. They average zero and their sample standard deviation is about 3.16 cases. A new miss of +8 cases gives **z ≈ +2.53**. That gives a planner a reason to inspect the order. It supplies no probability that the model failed. Persistent underforecasting can produce an ordinary z-score because centering subtracts the historical bias. Check **Bias (%)** and the original case counts as well. The app leaves z blank until at least five prior errors are available with positive spread. Five is a display threshold; short and intermittent histories can produce unstable scores. [Standard score definition](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.zscore.html)
+
 ## Residual planning ranges
 
 For nominal coverage $c$ and $n$ archived absolute errors $e_j=|y_j-\hat y_j|$, the framework selects the conservative order statistic

@@ -10,6 +10,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
+from sklearn.metrics import r2_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
@@ -289,7 +290,7 @@ def backtest(df: pd.DataFrame, *, horizon: int = 1, origins: int = 6,
 
 
 def evaluate(predictions: pd.DataFrame) -> pd.DataFrame:
-    """Report sample size, +/-25% hit rate, WAPE, and bias by model."""
+    """Score each model across the supplied rows. R² is undefined for constant actuals."""
     required = {"model", "forecast_qty", "actual_qty"}
     if required - set(predictions.columns):
         raise ValueError(f"Predictions need columns: {sorted(required)}")
@@ -303,8 +304,9 @@ def evaluate(predictions: pd.DataFrame) -> pd.DataFrame:
         denominator = np.abs(actual).sum()
         rows.append((model, len(group), float(hit.mean()),
                      float(np.abs(forecast - actual).sum() / denominator) if denominator else np.nan,
-                     float((forecast - actual).sum() / denominator) if denominator else np.nan))
-    return pd.DataFrame(rows, columns=["model", "n", "hit_rate_25", "wape", "bias_ratio"])
+                     float((forecast - actual).sum() / denominator) if denominator else np.nan,
+                     r2_score(actual, forecast) if len(actual) > 1 and actual.min() != actual.max() else np.nan))
+    return pd.DataFrame(rows, columns=["model", "n", "hit_rate_25", "wape", "bias_ratio", "r2"])
 
 
 def add_benchmark(backtested: pd.DataFrame, path: str | Path) -> pd.DataFrame:

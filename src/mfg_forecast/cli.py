@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from .core import add_benchmark, backtest, evaluate, forecast_at_origin, load_history, make_synthetic_history
+from .diagnostics import add_error_z_scores
 from .transformer import TransformerConfig
 
 
@@ -75,6 +76,7 @@ def main(argv: list[str] | None = None) -> None:
                                transformer_config=TransformerConfig(epochs=args.transformer_epochs))
         if args.benchmark:
             predictions = add_benchmark(predictions, args.benchmark)
+        predictions = add_error_z_scores(predictions)
         _write(predictions, args.output)
         metrics = evaluate(predictions)
         _write(metrics, args.metrics_output)

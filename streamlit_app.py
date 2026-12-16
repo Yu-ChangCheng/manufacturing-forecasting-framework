@@ -19,6 +19,7 @@ from mfg_forecast.core import (
     load_history,
 )
 from mfg_forecast.diagnostics import (
+    add_error_z_scores,
     add_future_intervals,
     add_prequential_intervals,
     compare_item_errors,
@@ -177,15 +178,19 @@ def _show_scores(metrics: pd.DataFrame, predictions: pd.DataFrame) -> None:
     table = ranked.assign(
         Method=ranked["model"].map(MODEL_NAMES),
         **{"Error (%)": ranked["wape"] * 100, "Hit rate (%)": ranked["hit_rate_25"] * 100,
-           "Bias (%)": ranked["bias_ratio"] * 100, "Forecasts": ranked["n"]},
+           "Bias (%)": ranked["bias_ratio"] * 100, "Pooled R²": ranked["r2"], "Forecasts": ranked["n"]},
     )
-    st.dataframe(table[["Method", "Error (%)", "Hit rate (%)", "Bias (%)", "Forecasts"]],
+    st.dataframe(table[["Method", "Error (%)", "Hit rate (%)", "Bias (%)", "Pooled R²", "Forecasts"]],
                  hide_index=True, use_container_width=True, column_config={
-                     col: st.column_config.NumberColumn(format="%.1f") for col in
-                     ["Error (%)", "Hit rate (%)", "Bias (%)"]
+                     **{col: st.column_config.NumberColumn(format="%.1f") for col in
+                        ["Error (%)", "Hit rate (%)", "Bias (%)"]},
+                     "Pooled R²": st.column_config.NumberColumn(format="%.3f"),
                  })
     st.caption("Lower error is better. Error (WAPE) divides total absolute error by total actual demand. "
                "A hit falls within 25% of actual demand. Positive bias means overforecasting.")
+    st.caption("R² compares squared misses with variation around the mean of all scored actuals. "
+               "Different product sizes can lift this score. Open Past forecasts to check one item.")
+    st.markdown("[Forecast troubleshooting Q&A](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework#forecast-troubleshooting)")
     monthly = predictions.assign(error=(predictions["actual_qty"] - predictions["forecast_qty"]).abs())
     totals = monthly.groupby(["target_month", "model"])[["error", "actual_qty"]].sum()
     trend = (100 * totals["error"] / totals["actual_qty"].where(totals["actual_qty"] > 0)).unstack()
@@ -198,6 +203,27 @@ def _show_scores(metrics: pd.DataFrame, predictions: pd.DataFrame) -> None:
             st.dataframe(trend.round(1), use_container_width=True)
     else:
         st.caption("Weighted error is undefined for these months because actual demand totals zero.")
+
+
+def _item_diagnostics(predictions: pd.DataFrame, item: str) -> None:
+    rows = predictions[predictions["item_id"].astype(str) == item]
+    options = list(rows.model.unique())
+    model = st.selectbox("Method to inspect", options, format_func=MODEL_NAMES.get,
+                         index=options.index("random_forest") if "random_forest" in options else 0)
+    detail = rows[rows.model == model].sort_values("target_month", ascending=False)
+    score = evaluate(detail).iloc[0].r2
+    st.metric("R² for this item", f"{score:.3f}" if pd.notna(score) else "Undefined")
+    st.caption("1 is a perfect forecast. At 0 the squared miss equals that of the item's test-period mean. "
+               "A negative value means a larger squared miss. R² needs at least two distinct actual quantities.")
+    st.write("Did a month close far above or below the forecast? Compare its miss with the earlier misses "
+             "for this item, method and lead time. A positive z-score means actual minus forecast "
+             "was above its own historical average.")
+    view = detail[["target_month", "actual_qty", "forecast_qty", "error_units", "error_history_n", "error_z"]].copy()
+    view["target_month"] = view["target_month"].dt.strftime("%b %Y")
+    view.columns = ["Month", "Actual", "Forecast", "Actual − forecast", "Earlier misses", "Error z-score"]
+    st.dataframe(view.round(2), hide_index=True)
+    st.caption("A blank z-score means fewer than five earlier misses had closed by the forecast date, "
+               "or their spread was zero. Inspect unusual orders and data quality before changing the model.")
 
 
 def _model_guide(check: ModelCheck | None) -> str:
@@ -302,13 +328,14 @@ def _report(source: str, note: str, history: pd.DataFrame, items: list[str], hor
         "WAPE: total absolute error divided by total actual quantity; lower is better.",
         "These are retrospective scores and do not establish future performance.",
         "",
-        "Method | item-month forecasts | hits within 25% | WAPE | signed bias",
+        "Method | item-month forecasts | hits within 25% | WAPE | signed bias | pooled R²",
     ])
     for row in metrics.itertuples(index=False):
         wape = f"{row.wape:.1%}" if pd.notna(row.wape) else "n/a"
         bias = f"{row.bias_ratio:+.1%}" if pd.notna(row.bias_ratio) else "n/a"
+        r2 = f"{row.r2:.3f}" if pd.notna(row.r2) else "n/a"
         lines.append(
-            f"{MODEL_NAMES.get(row.model, row.model)} | {row.n} | {row.hit_rate_25:.1%} | {wape} | {bias}"
+            f"{MODEL_NAMES.get(row.model, row.model)} | {row.n} | {row.hit_rate_25:.1%} | {wape} | {bias} | {r2}"
         )
     return "\n".join(lines) + "\n"
 
@@ -421,7 +448,7 @@ def main() -> None:
         benchmark_upload = st.file_uploader("Saved forecast CSV", type="csv", key="benchmark")
     benchmark_bytes = benchmark_upload.getvalue() if benchmark_upload else b""
     fingerprint = sha256(
-        chosen_history.to_csv(index=False).encode("utf-8")
+        b"metrics-v2:" + chosen_history.to_csv(index=False).encode("utf-8")
         + repr((horizon, origins, model_ids, transformer_config)).encode("utf-8") + benchmark_bytes
     ).hexdigest()
     if st.button("Run backtest", type="primary", icon=":material/play_arrow:"):
@@ -437,6 +464,7 @@ def main() -> None:
                     coverage = benchmark_coverage(predictions, compared)
                     predictions = compared
                 metrics = evaluate(predictions)
+                predictions = add_error_z_scores(predictions)
                 future = forecast_at_origin(
                     chosen_history, chosen_history["month"].max(), horizon, model_ids,
                     transformer_config=transformer_config,
@@ -496,6 +524,8 @@ def main() -> None:
         scored_items = set(predictions["item_id"].astype(str))
         chart_item = st.selectbox("View one item's past forecasts", [item for item in chosen if item in scored_items])
         _chart(predictions, chart_item)
+        with st.expander("Inspect this item's R² and unusual misses"):
+            _item_diagnostics(predictions, chart_item)
         st.download_button("Download past predictions", predictions.to_csv(index=False),
                            file_name="backtest_predictions.csv", mime="text/csv", icon=":material/download:")
     with future_tab:

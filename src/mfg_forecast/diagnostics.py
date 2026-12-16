@@ -10,6 +10,42 @@ import pandas as pd
 from .core import validate_history
 
 
+def add_error_z_scores(predictions: pd.DataFrame) -> pd.DataFrame:
+    """Standardize a realized miss against errors that had closed by its forecast origin."""
+    original_index = predictions.index
+    result = predictions.reset_index(drop=True).copy()
+    origin = pd.PeriodIndex(result["origin_month"], freq="M")
+    target = pd.PeriodIndex(result["target_month"], freq="M")
+    if origin.hasnans or target.hasnans or (target <= origin).any():
+        raise ValueError("Each target month must follow its forecast origin.")
+    actual = result["actual_qty"].astype(float)
+    forecast = result["forecast_qty"].astype(float)
+    result["error_units"] = actual - forecast
+    if not np.isfinite(result["error_units"]).all():
+        raise ValueError("Error diagnostics require finite forecasts and actuals.")
+    series = result[["item_id", "model"]].assign(lead=target.asi8 - origin.asi8, target=target)
+    if series.isna().any().any() or series.duplicated().any():
+        raise ValueError("Provide one row per item, method, lead time and target month.")
+    result["error_history_n"] = 0
+    result["error_z"] = np.nan
+    for _, group in series.groupby(["item_id", "model", "lead"], sort=False):
+        ordered = group.sort_values("target")
+        errors = result.loc[ordered.index, "error_units"]
+        counts = ordered["target"].searchsorted(origin[ordered.index], side="right")
+        result.loc[ordered.index, "error_history_n"] = counts
+        eligible = counts >= 5
+        prior_end = counts[eligible] - 1
+        history = errors.expanding()
+        means = history.mean().to_numpy()[prior_end]
+        scales = history.std(ddof=1).to_numpy()[prior_end]
+        deviations = errors.to_numpy()[eligible] - means
+        result.loc[ordered.index[eligible], "error_z"] = np.divide(
+            deviations, scales, out=np.full(len(scales), np.nan), where=scales > 0,
+        )
+    result.index = original_index
+    return result
+
+
 def compare_item_errors(predictions: pd.DataFrame, model: str,
                         reference: str = "seasonal_naive") -> pd.DataFrame:
     """Compare absolute and signed error in units on matched item-month forecasts."""

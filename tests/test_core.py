@@ -76,6 +76,15 @@ def test_hit_rate_is_not_wape():
     assert np.isclose(result["wape"], 0.35)
 
 
+@pytest.mark.parametrize("actual,forecast,expected", [
+    ([8, 12], [8, 12], 1), ([8, 12], [10, 10], 0), ([8, 12], [12, 8], -3),
+    ([8], [8], np.nan), ([8, 8], [8, 8], np.nan), ([0, 0], [5, 7], np.nan),
+])
+def test_r2_uses_scored_actuals_and_preserves_undefined(actual, forecast, expected):
+    rows = pd.DataFrame({"model": "model", "actual_qty": actual, "forecast_qty": forecast})
+    assert np.isclose(evaluate(rows).iloc[0].r2, expected, equal_nan=True)
+
+
 def test_missing_month_is_rejected(tmp_path: Path):
     path = tmp_path / "incomplete.csv"
     pd.DataFrame({"month": ["2025-01-01", "2025-03-01"], "item_id": ["A", "A"], "quantity": [1, 2]}).to_csv(path, index=False)
