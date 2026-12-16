@@ -11,15 +11,28 @@ Watch **October** in this fictional replay. With 79 cases between those estimate
 
 Demand Forecast Lab lets a manufacturing team replay that conversation with its own sales history. Open a spreadsheet, choose a product, and see the forecasts you could have made before orders arrived. Sales brings what it knows about the customer. Purchasing can test how much to order with the stock on hand and a supplier's freight quote.
 
-**[Try it with your spreadsheet](#start-here-guided-local-app)** · **[Download the replay (MP4)](https://raw.githubusercontent.com/Yu-ChangCheng/manufacturing-forecasting-framework/main/docs/forecast-replay.mp4)** · **[Read the replay in numbers](docs/random-forest-demo.md#the-four-cards-in-numbers)**
+**[Watch the app walkthrough](#walk-through-the-app)** · **[Try it with your spreadsheet](#start-here-guided-local-app)** · **[Download the forecast replay (MP4)](https://raw.githubusercontent.com/Yu-ChangCheng/manufacturing-forecasting-framework/main/docs/forecast-replay.mp4)** · **[Read the replay in numbers](docs/random-forest-demo.md#the-four-cards-in-numbers)**
+
+## Walk through the app
+
+![Seven screens from the live app show the seasonal demo, product selector, shortage weight, demand reveal, order comparison, pilot download and the same CSV reopened for review.](docs/forecasting-app-tour.gif)
+
+Choose **Run seasonal demo**, then **DEMO-04** under **Planning item**. Follow that product from **Model comparison** to **Past forecasts** and **Order check**. Once the team chooses an order, save the dated estimates in **Future forecast → Save a pilot**. Reopen the CSV in **Pilot review → Open my sheet** when actual demand arrives. [Read the walkthrough at your own pace](docs/getting-started.md)
 
 ## Try a purchasing pilot
 
 Open **Pilot review → Try the fictional example**. On trays, the buyer ordered **60** and demand reached **62**. On cartons, the model forecast **120** against last year's **90**, and customers needed **116**. Looking at both lines, the team can see which estimate came closer on the product each person buys or sells.
 
-![Six scenes take a buyer from the carton forecast to an order, a delayed shipment and a break-even freight quote.](docs/purchasing-pilot-story.gif)
+![A little carton rolls toward the loading dock at a $3 freight quote, pauses at the $6 tie and parks at $7. Waiting costs $128 in all three scenarios.](docs/parcel-freight-tour.gif)
 
 **What would you pay to keep a delivery on time?** In **Order check**, try a different carton order. With 30 on the shelf and 20 due, buying 70 would cover the model's forecast of 120. If the delivery slips and demand reaches 116, the buyer is 16 cartons short. At an assumed $8 per carton short and $2 per carton left over, paying $3 per carton to rush the delivery makes sense. At $6 the two options tie. Try your supplier's quote and see where your decision changes. [See the cost breakdown](docs/order-cost-comparison.png)
+
+<details>
+<summary>Follow the carton order from the shelf to the loading dock</summary>
+
+![Six scenes take a buyer from the carton forecast to an order, a delayed shipment and a break-even freight quote.](docs/purchasing-pilot-story.gif)
+
+</details>
 
 $$
 C = h\,\max(A-D,0) + p\,\max(D-A,0) + eE
@@ -30,6 +43,10 @@ For the target month, $A$ is supply available on time, $D$ is demand and $E$ is 
 ## Which forecast should I try?
 
 Start with the rule your team uses today. In **Run seasonal demo**, the app chooses a challenger using earlier months, then checks it on later ones. If you have your sales team's dated forecasts, use those as the reference. Compare both on the same products and months, then look at the item you're about to order. [Research on when planners improve a forecast](docs/references.md#sales-knowledge-and-the-model-forecast)
+
+![A visor-wearing carton counts penalty points. Ridge wins on DEMO-04 at equal weights and at three points per unit too low. At eight points, last year's rule wins.](docs/forecast-priority-tour.gif)
+
+**Try the switch.** For DEMO-04, set **Which miss matters more? → Custom** to **8**. Last year's rule had more excess forecast units, but it never forecast too low in the three check months. With shortages weighted that heavily, it earns **216.0 points** against ridge's **230.8**. Lower is better. [See the quantities behind the scores](docs/getting-started.md#decide-which-miss-matters)
 
 <details>
 <summary><strong>Inside the forest</strong> · Follow one tree, then watch 120 estimates form a forecast</summary>
@@ -76,13 +93,6 @@ python -m streamlit run streamlit_app.py
 | Compare waiting with paying for rush freight | **Order check → Supplier quote** shows each option's cost, shortage and stock left |
 | Record an upcoming decision | **Future forecast → Save a pilot** before demand is known |
 | Check whether the gains lasted | **Pilot review → Compare saved months** and open one reviewed sheet per month |
-
-<details>
-<summary>Watch the seven-step app tour</summary>
-
-![Highlighted controls in the app show how to run a forecast, account for stock, save a pilot and compare freight quotes.](docs/forecasting-app-tour.gif)
-
-</details>
 
 ## Train on your own data
 
