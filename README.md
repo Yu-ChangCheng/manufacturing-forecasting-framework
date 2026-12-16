@@ -8,15 +8,17 @@ A packaging supplier needs next month’s case count before all the orders are i
 
 Demand Forecast Lab replays that decision on past months. Each model sees only the history available on the forecast date. The lab compares the forecasts on identical item-months and expresses the difference in the units the planner actually orders.
 
+[Try the guided app](#start-here-guided-local-app) · [Run the eight-model notebook](notebooks/monthly_demand_workbench.ipynb) · [Use your own data](#train-on-your-own-data)
+
+![Cursor tour of the app with synthetic sales. Set the test window, compare models, inspect item-level errors, and download a forecast.](docs/forecasting-app-tour.gif)
+
+## How many cases did the model miss?
+
 $$
 G_i = \sum_{t\in T_i}\bigl(\lvert y_{it}-b_{it}\rvert - \lvert y_{it}-\hat y_{it}\rvert\bigr)
 $$
 
 For item $i$ in the test months $T_i$, compare actual sales $y$ with the same-month-last-year baseline $b$ and the model forecast $\hat y$. **A positive $G_i$ means the model reduced absolute error.** If the data are in cases, the answer is in cases.
-
-[Try the guided app](#start-here-guided-local-app) · [Run the eight-model notebook](notebooks/monthly_demand_workbench.ipynb) · [Use your own data](#train-on-your-own-data)
-
-![Cursor tour of the app with synthetic sales. Set the test window, compare models, inspect item-level errors, and download a forecast.](docs/forecasting-app-tour.gif)
 
 ## What the planner discovers
 
@@ -28,6 +30,21 @@ The tour above shows how to change the test window. For the worked example below
 | DEMO-01 | 38 units | 82 units | −44 units |
 
 *Absolute errors, rounded to whole units.* For DEMO-01, the planner has a reason to keep the seasonal rule in the next trial. Across the portfolio, the forest merits a closer look. That distinction is easy to miss in a single accuracy score. The notebook shows the same actual-demand line in every model panel so you can see when each method missed. [View the eight-model chart](docs/planning-demo-forecasts.png) · [Reproduce the comparison](notebooks/monthly_demand_workbench.ipynb)
+
+## Follow one decision tree
+
+At the end of September, the packing team has to estimate October demand for DEMO-04. Last October it sold 265 units. A decision tree looks for past examples with similar seasonal sales and recent demand, then uses the quantities that followed to estimate October orders.
+
+![Animated path through one fitted regression tree for fictional product DEMO-04. Historical sales lead to a leaf estimate of 171 units. Averaging 120 trees gives 186.1 units for October.](docs/decision-tree-tour.gif)
+
+The animation follows four actual splits in tree 118 of the demo’s 120-tree forest. Its leaf estimates **171 units**. Across the full forest the estimate is **186.1 units**. When October closes at **164 units**, the forest misses by **22.1 units**, compared with **101 units** for the seasonal rule. That is one fictional product-month. The six-item results above show why the same check matters for every product.
+
+## Why forecast quality matters on the factory floor
+
+- **Food production.** A condiment manufacturer in Thailand used sales-team forecasts to plan production. For one product, its existing method had a **10.14% mean absolute percentage error** on the test set. A hybrid time-series and neural-network model recorded **5.15%**. That product-level comparison is a useful starting point for a packaging team deciding where to trial a different forecast. [Phumchusri & Sirimak, 2024, Table 3](https://www.ijml.org/vol14/IJML-V14N1-1149.pdf)
+- **Automotive components.** An engine-component supplier needed monthly demand estimates **six weeks in advance**. In its published comparison, a random forest had a **mean absolute scaled error of 0.29**, versus **0.88** for a three-month moving average. Lower values indicate smaller scaled errors. The lead time matters because a forecast must arrive while buyers can still change an order. [Automotive OEM Demand Forecasting, 2021, Table 6](https://www.mdpi.com/2076-3417/11/15/6787)
+
+Those studies evaluated their own models and manufacturers. Demand Forecast Lab gives another plant a way to run that test with its own sales history before changing purchasing practice. To measure operational impact, a team can pilot selected items and record forecast misses alongside excess packaging, expedited orders and stockouts.
 
 ## Start here: guided local app
 
