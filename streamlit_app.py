@@ -27,6 +27,7 @@ from mfg_forecast.diagnostics import (
 )
 from mfg_forecast.prepare import prepare_monthly_data
 from mfg_forecast.pilot_ui import review_pilot, save_pilot
+from mfg_forecast.order_ui import order_check
 from mfg_forecast.selection import ModelCheck, check_models, guided_models
 from mfg_forecast.transformer import TransformerConfig
 from mfg_forecast.workspace_ui import masthead, workspace
@@ -541,7 +542,8 @@ def forecast_results(run: ForecastRun) -> None:
                 "matched_items": "Items scored",
             })
             st.dataframe(coverage_view, hide_index=True)
-    scores_tab, past_tab, future_tab, errors_tab = st.tabs(["Model comparison", "Past forecasts", "Future forecast", "Error analysis"])
+    scores_tab, past_tab, future_tab, order_tab, errors_tab = st.tabs(
+        ["Model comparison", "Past forecasts", "Future forecast", "Order check", "Error analysis"])
     with errors_tab:
         _error_analysis(predictions)
     with scores_tab:
@@ -559,6 +561,24 @@ def forecast_results(run: ForecastRun) -> None:
             _item_diagnostics(predictions, chart_item)
         st.download_button("Download past predictions", predictions.to_csv(index=False),
                            file_name="backtest_predictions.csv", mime="text/csv", icon=":material/download:")
+    with order_tab:
+        st.subheader(f"What should we order for {future.target_month.iloc[0]:%B %Y}?")
+        item_col, method_col = st.columns(2)
+        item = item_col.selectbox("Item to order", chosen)
+        methods = list(run.models)
+        if run.coverage is not None:
+            methods.append("external_benchmark")
+        preferred = check.choice if check and check.choice in methods else methods[0]
+        method = method_col.selectbox("Forecast to order against", methods, index=methods.index(preferred),
+                                      format_func=MODEL_NAMES.get)
+        if method == "external_benchmark":
+            estimate = st.number_input("Team forecast for the target month", min_value=0., value=None,
+                                       key=f"order_team_{source}_{item}_{future.target_month.iloc[0]}")
+        else:
+            estimate = future.loc[(future.item_id == item) & (future.model == method), "forecast_qty"].iloc[0]
+        if estimate is not None:
+            order_check(estimate, estimate, key=f"forecast_cost_{source}_{item}_{method}_{run.horizon}_{estimate}",
+                        demo=source == "Fictional packaging demo")
     with future_tab:
         st.subheader(f"Estimated demand · {future['target_month'].iloc[0]:%B %Y}")
         if check is not None:

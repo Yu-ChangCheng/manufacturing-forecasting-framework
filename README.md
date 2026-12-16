@@ -4,13 +4,13 @@
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)
 [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-A packaging buyer has to order cases before next month’s demand is known. Last year’s sales are on her desk. A model offers a second estimate. **Which number would she use for the product she’s about to order?**
+A buyer forecasts 120 cartons. There are 30 in stock and 20 due. **How many should she buy? And if the truck runs late, is rush freight worth it?**
 
-Demand Forecast Lab lets her replay that decision on earlier months, then save both estimates for the next purchasing cycle. Every model sees only the history available on the forecast date.
+Demand Forecast Lab lets you replay past orders, compare forecasting methods and test a purchasing decision on your own monthly data.
 
-[Help me pick a forecast](#which-forecast-should-i-try) · [Open the app](#start-here-guided-local-app) · [Use my own sales file](#train-on-your-own-data) · [Troubleshoot a forecast](#forecast-troubleshooting) · [Run the notebook](notebooks/monthly_demand_workbench.ipynb)
+[Run the app](#start-here-guided-local-app) · [Choose a forecast](#which-forecast-should-i-try) · [Test an order](#try-a-purchasing-pilot) · [Use your data](#train-on-your-own-data) · [Run the notebook](notebooks/monthly_demand_workbench.ipynb)
 
-![A buyer replays six fictional months. The forest misses by 734 cases across six products versus 812 for last year’s rule. On DEMO-01 the rule wins, missing by 38 cases versus 82.](docs/packing-line-story.gif)
+![Five scenes follow six fictional products from the packing line to a decision. The forest leads overall. For DEMO-01, last year's rule misses by 44 fewer cases.](docs/packing-line-story.gif)
 
 ## How many cases did the model miss?
 
@@ -35,17 +35,18 @@ Both runs forecast one month ahead. The app uses earlier results to choose a cha
 
 ## Try a purchasing pilot
 
-In a separate fictional pilot, the buyer commits to 120 cartons. When December’s orders close, she takes the original forecast sheet back to the planning meeting. The cartons and the trays tell different stories.
+![Six scenes follow a carton buyer from a demand forecast through a smaller order, a late delivery and the break-even freight quote.](docs/purchasing-pilot-story.gif)
 
-![A carton buyer saves forecasts of 90 and 120 before demand closes at 116. The model cuts the carton miss by 22 units but adds 12 units of error on trays.](docs/purchasing-pilot-story.gif)
+**Try it in the app:** Open **Pilot review → Try the fictional example → Order check**. Carton A has a saved forecast of 120 and demand of 116. Test four purchasing choices against that same demand.
 
-Open **Pilot review → Try the fictional example**. Change the tray’s actual demand from 62 to 48. Would you make the same choice for trays now? [View the completed sheet](docs/pilot-review.png)
+| Carton A · one order cycle | Buy | Left | Short | Modeled cost |
+|---|---:|---:|---:|---:|
+| Buy the full forecast | 120 | 54 | 0 | $108 |
+| Count stock and receipts first | 70 | 4 | 0 | $8 |
+| Keep the 70-unit order when the 20-unit receipt slips | 70 | 0 | 16 | $128 |
+| Expedite the 20 delayed cartons | 70 | 4 | 0 | $68 |
 
-| When | What to do with your own data |
-|---|---|
-| Before ordering | Run the guided comparison. In **Future forecast → Save a pilot**, record the units ordered and download the dated sheet with both forecasts. |
-| When orders close | Open **Pilot review → Open my sheet**. Enter actual demand. Record any rush orders and stock left if you track them. |
-| At the next planning meeting | Compare the item-level misses with the order you placed and any rush orders you recorded. Download the review, including pending items. You can reopen it as more orders close. |
+**Try changing the quote.** At $3 per expedited carton, rushing costs $60 less than waiting. At $6 the two choices tie. At $7 waiting costs $20 less. This fictional scenario assigns $2 per carton left and $8 per carton short. [View the four cost bars](docs/order-cost-comparison.png) · [Change the inputs](docs/getting-started.md#test-an-order) · [See the calculation](docs/methodology.md#single-cycle-order-cost)
 
 ## What the planner discovers
 
@@ -95,13 +96,14 @@ Those studies evaluated their own models and manufacturers. Demand Forecast Lab 
 
 On Windows, install Python 3.11 or newer and double-click **START_APP.bat**. It installs the app on first use and opens it in your browser. [Windows launcher](START_APP.bat) · [Setup and troubleshooting](docs/getting-started.md)
 
-![Workspace tour. Run the seasonal demo, read the recommendation, save the two forecasts, and review a purchasing pilot.](docs/forecasting-app-tour.gif)
+![Seven highlighted steps in the app. Run the demo, check stock, save a forecast and test the carton pilot at two different freight quotes.](docs/forecasting-app-tour.gif)
 
 | At the planning meeting | In the app |
 |---|---|
 | **Replay the last six decisions.** What could we have known when we ordered? | Select **Run seasonal demo** on the workspace. It runs the one-month-ahead comparison on six past dates. |
 | **Check the portfolio.** Was the improvement consistent across months? | Open **Model comparison**. Read the weighted error (WAPE), then inspect **Error over time** for the months behind the ranking. |
 | **Investigate an exception.** Why stick with last year’s number for DEMO-01? | Open **Error analysis**, choose **Random Forest**, and find DEMO-01 in the item table. In **Past forecasts**, select that item to see the misses against actual demand. |
+| **Price a late delivery.** Is expediting worth the quote? | Open **Order check**. Select the forecast, enter stock and incoming receipts, then change the freight rate. |
 | **Record the next decision.** What will we check when orders close? | Open **Future forecast → Save a pilot** to follow the pair into the next order cycle. **Download forecast CSV** also exports estimates from every method. |
 
 <details>

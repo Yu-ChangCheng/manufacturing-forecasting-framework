@@ -151,6 +151,14 @@ and reports $[\max(0,\hat y-q_c),\hat y+q_c]$. The forecast origin is the last o
 
 This procedure is influenced by [conformal time-series forecasting](references.md#forecast-uncertainty), but the app does **not** claim exact 90% conditional or item-level coverage. Dependence, distribution shift, pooled heterogeneous items, small calibration samples, and retrospective model selection can all change observed coverage. Treat the output as a transparent historical-error range for planning and scenario discussion.
 
+## Single-cycle order cost
+
+The buyer commits before knowing demand. Given forecast $F$, opening stock $S$ and scheduled receipts $R$, the net order is $Q=\max(0,\lceil F-S-R\rceil)$. The full-forecast comparison orders $\lceil F\rceil$ units. Both new orders arrive on time.
+
+If $L$ receipt units are delayed and $E$ of them are expedited, supply available by the deadline is $A=S+Q+R-L+E$. At tested demand $D$, closing stock is $I=\max(A-D,0)$ and unmet demand is $U=\max(D-A,0)$. The chart prices **one cycle** as $hI+pU+eE$ using your holding, shortage and extra freight rates. The wait and expedite rows restore zero or all of the delayed units, respectively.
+
+Purchase price, standard freight, safety stock, later recovery and order minimums are outside this comparison. The receipt scenario holds the original order fixed. The break-even quote is the holding and shortage cost avoided by restoring the receipt, divided by the units restored. With zero delayed units there is no freight decision.
+
 ## Limits of this example
 
 - The synthetic sample is designed to teach the workflow, not validate performance on a real factory. The public car-parts subset is also a teaching sample, not an independent adoption study.

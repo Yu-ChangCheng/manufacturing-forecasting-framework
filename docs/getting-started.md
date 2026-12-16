@@ -76,6 +76,15 @@ For a fair comparison with a sales team, expand **Optional: compare a forecast s
 
 Check the coverage above the score table. If your saved file matches 12 of 36 available item-months, the scores describe those 12 observations. Open **See which months your saved forecast covered** to find dates with partial or zero coverage. The past-forecast chart lists items that could be scored. The future forecast still lists every selected item.
 
+### Test an order
+
+1. Open **Order check** in a forecast result and choose an item and forecast. To replay the animated example, open **Pilot review**, leave **Try the fictional example** selected and choose **Carton A**.
+2. Enter the stock available at the start of the target month, receipts due that month, and the demand you want to test. In a saved pilot, the demand starts at the entered actual when available. Trying a different value leaves the pilot record intact.
+3. Open **Delivery and cost assumptions**. Set the delayed share of the receipt and your cost per unit left, short and rushed. The order stays fixed when the receipt slips. The chart shows how much each choice costs in stock, shortages and freight. Open **Check the quantities and costs** to see the numbers behind the bars.
+4. Try a supplier quote on each side of the break-even rate, then repeat at higher or lower demand. For the demo, $6 per carton is the tie. The threshold changes with demand, inventory and penalties.
+
+![Four horizontal bars show the same carton order with full purchasing, available stock counted, a late receipt, and expedited freight.](order-cost-comparison.png)
+
 ## 5. Download and review
 
 To practice with two fictional products, choose **Pilot review** at the top of the app. The starter example opens with December demand filled in. Clear one actual quantity to see how pending orders affect coverage. Enter a zero to record a completed month with zero demand.

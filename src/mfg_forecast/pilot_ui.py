@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from .pilot import OUTCOMES, pilot_sheet, read_pilot, score_pilot
+from .order_ui import order_check
 from .selection import ModelCheck
 
 
@@ -103,3 +104,11 @@ def review_pilot(example: Path, names: dict[str, str]) -> None:
                    "conditions as well as demand.")
     st.download_button("Save pilot review", review.to_csv(index=False),
                        file_name=f"pilot_review_{first.target_month[:7]}.csv", mime="text/csv")
+    st.subheader("Order check")
+    item = st.selectbox("Item to stress-test", review.item_id)
+    row = review.set_index("item_id").loc[item]
+    demand = row.actual_qty if pd.notna(row.actual_qty) else row.challenger_qty
+    st.caption("Starts with the challenger forecast and the entered demand, or the forecast if demand is pending. "
+               "Edits here explore a hypothetical order and leave the saved pilot sheet intact.")
+    order_check(row.challenger_qty, demand, key=f"pilot_cost_{sha256(content).hexdigest()}_{item}",
+                demo=source == "Try the fictional example")
