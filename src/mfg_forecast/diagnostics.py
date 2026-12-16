@@ -10,6 +10,18 @@ import pandas as pd
 from .core import validate_history
 
 
+def paired_directional_misses(rows: pd.DataFrame, reference: str, candidate: str) -> tuple[pd.DataFrame, int]:
+    """Sum units below and above demand on outcomes observed for both methods."""
+    methods = [reference, candidate]
+    pairs = (rows[rows.model.isin(methods)]
+             .pivot(index=["item_id", "origin_month", "target_month", "actual_qty"],
+                    columns="model", values="forecast_qty")
+             .reindex(columns=methods).dropna())
+    errors = pairs.sub(pairs.index.get_level_values("actual_qty"), axis=0)
+    totals = pd.DataFrame({"below": (-errors).clip(lower=0).sum(), "above": errors.clip(lower=0).sum()})
+    return totals, len(pairs)
+
+
 def replay_window(chart: pd.DataFrame, origin: pd.Timestamp, target: pd.Timestamp,
                   reveal_actual: bool) -> pd.DataFrame:
     """Show forecasts through the target and demand that had arrived by the origin."""

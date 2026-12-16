@@ -14,23 +14,26 @@ def masthead(home, forecast, pilot):
 
 def workspace(forecast, pilot, docs):
     with st.container(key="feature"):
-        copy, action = st.columns([3, 1], vertical_alignment="center")
+        copy, action = st.columns([2, 1], vertical_alignment="center")
         copy.html('<div class="feature-copy"><h1>Plan the next order.</h1>'
                   '<p>One packaging buyer. Three forecasts. Which would you trust before Friday’s order?</p></div>')
         with action:
-            if st.button("Use my own file", type="primary", icon=":material/upload_file:"):
+            if st.button("Use my own file", type="primary", icon=":material/upload_file:", use_container_width=True):
                 st.session_state.forecast_intent = "upload"
+                st.switch_page(forecast)
+            if st.button("Run seasonal demo", icon=":material/play_arrow:", use_container_width=True):
+                st.session_state.forecast_intent = "demo"
                 st.switch_page(forecast)
         st.video(str(docs / "forecast-replay.mp4"))
         st.caption("Press play. In June and October, pick a forecast before the white demand dot appears.")
 
-    demo, review = st.columns(2)
-    with demo.container(key="demo_card"):
-        st.html('<span class="paper-icon" aria-hidden="true"></span><h2 class="card-title">Try the seasonal demo</h2>'
-                '<p class="card-copy">Compare six months of forecasts, then check what you would order.</p>')
-        if st.button("Run seasonal demo", icon=":material/play_arrow:"):
-            st.session_state.forecast_intent = "demo"
-            st.switch_page(forecast)
+    evidence, review = st.columns(2)
+    with evidence.container(key="demo_card"):
+        st.html('<span class="paper-icon" aria-hidden="true"></span><h2 class="card-title">A year of spare parts</h2>'
+                '<p class="card-copy">See which method missed less demand across 2,674 parts.</p>')
+        if st.button("Explore the public car-parts replay", icon=":material/insights:"):
+            st.session_state.pilot_source = "Explore public replay"
+            st.switch_page(pilot)
     with review.container(key="review_card"):
         st.html('<span class="paper-icon receipt" aria-hidden="true"></span><h2 class="card-title">Review a saved pilot</h2>'
                 '<p class="card-copy">Reopen the team’s order. Which forecast came closer on the item you bought?</p>')
@@ -46,9 +49,6 @@ def workspace(forecast, pilot, docs):
             if action.button("View result"):
                 st.session_state.forecast_intent = "results"
                 st.switch_page(forecast)
-    if st.button("Explore the public car-parts replay", icon=":material/insights:"):
-        st.session_state.pilot_source = "Explore public replay"
-        st.switch_page(pilot)
     clips = {"Inside a Random Forest": "forest", "Backtest one month at a time": "backtest",
              "Estimate planning time": "time"}
     with st.expander("More planning clips"):

@@ -10,6 +10,7 @@ from mfg_forecast.diagnostics import (
     add_prequential_intervals,
     compare_item_errors,
     demand_profiles,
+    paired_directional_misses,
 )
 
 
@@ -23,6 +24,22 @@ def test_replay_reveals_only_selected_actual_at_a_multi_month_lead():
     assert revealed.Actual.dropna().tolist() == [10, 12, 16]
     assert revealed.Forest.equals(pending.Forest)
     assert chart.Actual.tolist() == [10, 12, 14, 16, 18]
+
+
+def test_item_tradeoffs_use_only_paired_months_and_keep_both_directions():
+    targets = pd.date_range("2025-01-01", periods=3, freq="MS")
+    rows = pd.DataFrame({"item_id": "A", "origin_month": targets - pd.DateOffset(months=1),
+                         "target_month": targets, "actual_qty": [10., 0., 100.],
+                         "model": "naive", "forecast_qty": [4., 6., 1.]})
+    candidate = rows.iloc[:2].assign(model="ridge", forecast_qty=[9., 10.])
+    totals, n = paired_directional_misses(pd.concat([candidate, rows]), "naive", "ridge")
+    assert n == 2
+    assert totals.loc["naive"].tolist() == [6., 6.]
+    assert totals.loc["ridge"].tolist() == [1., 10.]
+    assert (totals.below + totals.above).idxmin() == "ridge"
+    assert (totals.below + 3*totals.above).idxmin() == "naive"
+    assert paired_directional_misses(rows, "naive", "ridge")[1] == 0
+    assert paired_directional_misses(rows.iloc[:0], "naive", "ridge")[1] == 0
 
 
 def test_error_z_uses_closed_same_item_method_and_lead_only():

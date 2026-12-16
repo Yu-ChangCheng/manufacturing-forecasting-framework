@@ -68,11 +68,12 @@ python -m streamlit run streamlit_app.py
 | What you want to do | Where to go |
 |---|---|
 | Try a forecast with no setup decisions | **Workspace → Run seasonal demo** |
+| See which forecast ran low or high on one product | Choose a **Planning item**, then try **Model comparison → Which miss matters more?** |
 | Pause or scrub the featured replay | Use the player at the top of **Workspace** |
 | Make the same comparison for your own product | **Forecast results → Past forecasts → Replay one month at a time** |
 | Play a model, backtest or planning-time clip | **Workspace → More planning clips** |
 | See where a model wins and loses over a year | **Workspace → Explore the public car-parts replay** |
-| Check inventory and a supplier quote | **Forecast results → Order check** |
+| Compare waiting with paying for rush freight | **Order check → Supplier quote** shows each option's cost, shortage and stock left |
 | Record an upcoming decision | **Future forecast → Save a pilot** before demand is known |
 | Check whether the gains lasted | **Pilot review → Compare saved months** and open one reviewed sheet per month |
 

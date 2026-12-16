@@ -76,16 +76,22 @@ The methods can rank differently under these measures. Use **Model comparison** 
 
 For a fair comparison with a sales team, expand **Optional: compare a forecast saved by your team**. Download its template. Each row needs the last month known when the forecast was made (`origin_month`), the month predicted (`target_month`), `item_id`, and `forecast_qty`. Both date columns use the first of the month, such as `2025-01-01`. The app scores all methods only on item, origin, and target combinations present in that saved file. A forecast reconstructed after actual sales became known is not a valid prospective comparison.
 
-Check the coverage above the score table. If your saved file matches 12 of 36 available item-months, the scores describe those 12 observations. Open **See which months your saved forecast covered** to find dates with partial or zero coverage. The past-forecast chart lists items that could be scored. The future forecast still lists every selected item.
+Check the coverage above the score table. If your saved file matches 12 of 36 available item-months, the scores describe those 12 observations. Open **See which months your saved forecast covered** to find dates with partial or zero coverage. The **Planning item** selector keeps all selected products available for ordering. An item with no matched history shows a message in **Past forecasts**.
+
+### Decide which miss matters
+
+Choose **Planning item** once. **Model comparison** first gives the recommendation across the selected products, then shows how many units each method missed in each direction for your item across the paired check months. Pick **Too low** to count a unit of underforecast three times as heavily as a unit of overforecast. **Too high** reverses the weights. The resulting points show how your priority would have changed the historical comparison. **Order check** uses stock, deliveries and dollar costs for the purchasing decision.
+
+Try **DEMO-04** in the seasonal demo. Over the three later months, last year's rule never forecast below actual demand but overshot by 216 units in total. Ridge overshot by about 102 units and undershot by about 16. Ridge scores better when both misses count equally. Choose **Custom** and enter **8** points per unit below demand to see last year's rule come out ahead.
 
 ### Test an order
 
-1. Open **Order check** in a forecast result and choose an item and forecast. To replay the animated example, open **Pilot review**, leave **Try the fictional example** selected and choose **Carton A**.
-2. Enter the stock available at the start of the target month, receipts due that month, and the demand you want to test. In a saved pilot, the demand starts at the entered actual when available. Trying a different value leaves the pilot record intact.
-3. Open **Delivery and cost assumptions**. Set the delayed share of the receipt and your cost per unit left, short and rushed. The order stays fixed when the receipt slips. The chart shows how much each choice costs in stock, shortages and freight. Open **Check the quantities and costs** to see the numbers behind the bars.
+1. In the forecast results, choose your **Planning item**, open **Order check** and choose a forecast. To replay the animated example, open **Pilot review**, leave **Try the fictional example** selected and choose **Carton A**.
+2. Enter the stock available at the start of the target month, receipts due that month, and the demand you want to test. Switch forecast methods for the same item to compare the resulting orders with the same demand, stock and freight assumptions. In a saved pilot, the demand starts at the entered actual when available. Trying a different value leaves the pilot record intact.
+3. Enter the **Supplier quote** per unit expedited. Under **Delivery and cost assumptions**, set the delayed share and your cost per unit short or left. The two cards compare waiting and expediting for the same order and demand. Open **Check the quantities and costs** for the component chart and full table.
 4. Try a supplier quote on each side of the break-even rate, then repeat at higher or lower demand. For the demo, $6 per carton is the tie. The threshold changes with demand, inventory and penalties.
 
-![Four horizontal bars show the same carton order with full purchasing, available stock counted, a late receipt, and expedited freight.](order-cost-comparison.png)
+![For the same fictional carton order, waiting costs 128 dollars and leaves 16 units short. Expediting costs 68 dollars and leaves four units in stock.](freight-options.png)
 
 ## 5. Download and review
 

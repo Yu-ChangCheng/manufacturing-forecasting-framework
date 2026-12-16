@@ -30,6 +30,7 @@ from mfg_forecast.prepare import prepare_monthly_data
 from mfg_forecast.pilot_ui import review_pilot, save_pilot
 from mfg_forecast.order_ui import order_check
 from mfg_forecast.selection import ModelCheck, check_models, guided_models
+from mfg_forecast.tradeoff_ui import item_tradeoff
 from mfg_forecast.transformer import TransformerConfig
 from mfg_forecast.workspace_ui import masthead, workspace
 
@@ -135,8 +136,8 @@ def _history() -> tuple[pd.DataFrame, str, str]:
     if raw.empty:
         st.error("This CSV has no rows.")
         st.stop()
-    st.write("**First rows of your file**")
-    st.dataframe(raw.head(8), hide_index=True)
+    with st.expander("Preview source rows"):
+        st.dataframe(raw.head(8), hide_index=True)
     columns = list(raw.columns)
     date_layout = st.radio("Where is the date?", ["One date column", "Separate year and month columns"], horizontal=True)
     if date_layout == "One date column":
@@ -178,13 +179,15 @@ def _history() -> tuple[pd.DataFrame, str, str]:
         f"Prepared {summary['monthly_rows']:,} monthly rows from {summary['source_rows']:,} source rows. "
         f"Added {summary['zero_filled_months']:,} explicitly approved zero months."
     )
-    st.dataframe(prepared.head(8), hide_index=True)
-    st.download_button("Download prepared monthly CSV", prepared.to_csv(index=False),
-                       file_name="prepared_monthly_history.csv", mime="text/csv")
+    with st.expander("Inspect or download the prepared history"):
+        st.dataframe(prepared.head(8), hide_index=True)
+        st.download_button("Download prepared monthly CSV", prepared.to_csv(index=False),
+                           file_name="prepared_monthly_history.csv", mime="text/csv")
     note = f"User CSV: {summary['source_rows']} rows; {summary['zero_filled_months']} missing months filled with zero."
     return prepared, uploaded.name, note
 
 
+@st.fragment
 def _chart(predictions: pd.DataFrame, item: str) -> None:
     subset = predictions[predictions["item_id"].astype(str) == item]
     actual = subset.drop_duplicates("target_month").set_index("target_month")["actual_qty"].rename("Actual")
@@ -295,12 +298,15 @@ def _model_guide(check: ModelCheck | None) -> str:
     )
     with st.container(key="verdict"):
         st.html(f'<h3 class="verdict-title">{decision}</h3>')
-        st.write(METHOD_EXPLANATIONS[check.choice])
-    st.write(summary)
+        st.write(f"Across the selected products, {candidate} won {wins} of {len(later)} later months "
+                 f"against {reference}.")
     left, middle, right = st.columns(3)
     for column, method in [(left, check.reference), (middle, check.candidate)]:
         column.metric(f"{MODEL_NAMES[method]} · units missed", f"{check.errors[method].sum():,.1f}")
-    right.metric("Months the challenger won", f"{wins} / {len(later)}")
+    change = check.gain.sum()
+    right.metric("Challenger error reduction", f"{change:+,.1f} units",
+                 help=f"Positive means {candidate} had less total error than {reference} during the later months.")
+    stress_check = ""
     if check.gain.sum() > 0:
         best = check.gain.idxmax()
         balance = check.gain_without_best_month
@@ -312,9 +318,12 @@ def _model_guide(check: ModelCheck | None) -> str:
             sensitivity = "the two methods tie on total error"
         stress_check = (f"Leave out {best:%B %Y}, the challenger's strongest month, and {sensitivity} "
                         f"across the remaining {len(later) - 1} months.")
-        st.write(stress_check)
-        summary += " " + stress_check
     with st.expander("See the later months and the decision rule"):
+        st.write(summary)
+        st.write(METHOD_EXPLANATIONS[check.choice])
+        if stress_check:
+            st.write(stress_check)
+            summary += " " + stress_check
         st.caption("Positive bars mean fewer units missed by the challenger. A zero is a tie.")
         st.bar_chart(check.gain.rename("Units of error avoided").rename_axis("Target month"),
                      y_label="Units of error avoided")
@@ -322,8 +331,6 @@ def _model_guide(check: ModelCheck | None) -> str:
                  "of last month and last year on the earlier dates. We lock in the strongest alternative "
                  "from those dates. To suggest a pilot, it must beat the reference there, reduce total "
                  "error on the later dates, and win more than half of those later months.")
-    st.caption("Try the choice on the next order cycle. Save both estimates before orders close. "
-               "Track actual shortages, surplus stock or rush orders separately.")
     return (f"{decision}. {summary} Later total absolute error in units: "
             f"{reference} {check.errors[check.reference].sum():.1f}, "
             f"{candidate} {check.errors[check.candidate].sum():.1f}.")
@@ -546,7 +553,7 @@ def forecast_results(run: ForecastRun) -> None:
     if actions.button("New forecast", icon=":material/add:"):
         st.session_state.forecast_view = "setup"
         st.rerun()
-    st.text(f"{source} · {len(chosen)} items · {run.horizon}-month lead · {run.origins} test dates")
+    st.caption(f"{source} · {len(chosen)} items · {run.horizon}-month lead · {run.origins} test dates")
     coverage_summary = None
     if coverage is not None:
         matched = coverage["matched_items"].sum()
@@ -569,42 +576,50 @@ def forecast_results(run: ForecastRun) -> None:
                 "matched_items": "Items scored",
             })
             st.dataframe(coverage_view, hide_index=True)
-    scores_tab, past_tab, future_tab, order_tab, errors_tab = st.tabs(
-        ["Model comparison", "Past forecasts", "Future forecast", "Order check", "Error analysis"])
+    scored_items = set(predictions["item_id"].astype(str))
+    start_index = next((i for i, item in enumerate(chosen) if item in scored_items), 0)
+    item = st.selectbox("Planning item", chosen, index=start_index,
+                        help="Carry this product from its forecast history to the order check.")
+    scores_tab, past_tab, order_tab, future_tab, errors_tab = st.tabs(
+        ["Model comparison", "Past forecasts", "Order check", "Future forecast", "Error analysis"])
     with errors_tab:
         _error_analysis(predictions)
     with scores_tab:
         check = check_models(predictions)
         guide_summary = _model_guide(check)
-        _show_scores(metrics, predictions)
+        if check is not None:
+            item_tradeoff(predictions, item, check, MODEL_NAMES)
+        with st.expander("All model scores and monthly errors", expanded=check is None):
+            _show_scores(metrics, predictions)
         st.download_button("Download report", _report(
             source, run.note, run.history, chosen, run.horizon, run.origins, metrics, coverage_summary, run.config,
         ) + "\n" + guide_summary + "\n", file_name="forecast_report.txt", mime="text/plain", icon=":material/download:")
     with past_tab:
-        scored_items = set(predictions["item_id"].astype(str))
-        chart_item = st.selectbox("View one item's past forecasts", [item for item in chosen if item in scored_items])
-        _chart(predictions, chart_item)
-        with st.expander("Inspect this item's R² and unusual misses"):
-            _item_diagnostics(predictions, chart_item)
+        if item in scored_items:
+            st.subheader(f"Past forecasts for {item}")
+            _chart(predictions, item)
+            with st.expander("Inspect this item's R² and unusual misses"):
+                _item_diagnostics(predictions, item)
+        else:
+            st.info("No matched forecast for this item in the test period. Choose another planning item to replay its history.")
         st.download_button("Download past predictions", predictions.to_csv(index=False),
                            file_name="backtest_predictions.csv", mime="text/csv", icon=":material/download:")
     with order_tab:
-        st.subheader(f"What should we order for {future.target_month.iloc[0]:%B %Y}?")
-        item_col, method_col = st.columns(2)
-        item = item_col.selectbox("Item to order", chosen)
+        st.subheader(f"{item} · {future.target_month.iloc[0]:%B %Y} order")
         methods = list(run.models)
         if run.coverage is not None:
             methods.append("external_benchmark")
         preferred = check.choice if check and check.choice in methods else methods[0]
-        method = method_col.selectbox("Forecast to order against", methods, index=methods.index(preferred),
-                                      format_func=MODEL_NAMES.get)
+        method = st.selectbox("Forecast to order against", methods, index=methods.index(preferred),
+                              format_func=MODEL_NAMES.get)
         if method == "external_benchmark":
             estimate = st.number_input("Team forecast for the target month", min_value=0., value=None,
                                        key=f"order_team_{source}_{item}_{future.target_month.iloc[0]}")
         else:
             estimate = future.loc[(future.item_id == item) & (future.model == method), "forecast_qty"].iloc[0]
         if estimate is not None:
-            order_check(estimate, estimate, key=f"forecast_cost_{source}_{item}_{method}_{run.horizon}_{estimate}",
+            target = future.target_month.iloc[0]
+            order_check(estimate, None, key=f"forecast_cost_{source}_{item}_{run.horizon}_{target:%Y%m}",
                         demo=source == "Fictional packaging demo")
     with future_tab:
         st.subheader(f"Estimated demand · {future['target_month'].iloc[0]:%B %Y}")
@@ -612,8 +627,8 @@ def forecast_results(run: ForecastRun) -> None:
             if check.choice == "external_benchmark":
                 st.info("Keep using your team's dated forecast. Enter the next estimate in your planning records.")
             else:
-                st.write(f"Look for **{MODEL_NAMES[check.choice]}** in the table below. "
-                         "The recommendation covers the items and months in the scored comparison.")
+                forecast_row = future.loc[(future.item_id == item) & (future.model == check.choice)].iloc[0]
+                st.metric(f"{item} · {MODEL_NAMES[check.choice]}", f"{forecast_row.forecast_qty:,.1f} units")
             with st.expander("Save a pilot"):
                 earlier = predictions.loc[predictions.target_month.isin(check.selection_months), "item_id"]
                 later = predictions.loc[predictions.target_month.isin(check.errors.index), "item_id"]
