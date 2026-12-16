@@ -3,17 +3,19 @@
 [![CI](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-A packaging buyer forecasts demand of 120 cartons next month. There are 30 on the shelf and 20 due from a supplier. She orders 70. **If the supplier runs late, what is it worth paying to get those 20 cartons on time?**
+Imagine a sales rep gets a call on Thursday. A customer has moved a store display into next month, and the buyer has until Friday to order trays. The model expects demand for 48. Last year's figure was 60. **Would you change the order after that call?**
 
-Demand Forecast Lab helps manufacturing teams turn a sales spreadsheet into a decision they can check. Compare a model with your current forecast, test a late delivery, then come back after the month closes and see how the forecasts held up.
+Demand Forecast Lab gives sales and purchasing a shared starting point for that conversation. Bring a sales spreadsheet, compare your team's forecast with a model, and see what each would mean in units. The rep can explain what changed at the customer. The buyer can check stock and freight before choosing how much to order. Next month, reopen the sheet and see how it turned out.
 
 **[See a year of public results](docs/car-parts-replay/README.md)** · **[Run the local app](#start-here-guided-local-app)** · **[Try your data in the notebook](notebooks/monthly_demand_workbench.ipynb)**
 
 ## Try a purchasing pilot
 
+Open **Pilot review → Try the fictional example**. On trays, the buyer ordered **60** and demand reached **62**. On cartons, the model forecast **120** against last year's **90**, and customers needed **116**. Looking at both lines, the team can see which estimate came closer on the product each person buys or sells.
+
 ![Six scenes take a buyer from the carton forecast to an order, a delayed shipment and a break-even freight quote.](docs/purchasing-pilot-story.gif)
 
-In this fictional order, demand closes at 116. Without the receipt the buyer is **16 cartons short**. Waiting costs $128 at the assumed $8 per unit short. Rushing the receipt costs $60 in extra freight plus $8 to carry the four cartons left. **At $3 a carton, expedite. At $6, the two options tie. At $7, wait.** In **Pilot review → Try the fictional example**, change the quote or the demand and watch the decision move. [See the cost breakdown](docs/order-cost-comparison.png)
+**What would you pay to keep a delivery on time?** In **Order check**, try a different carton order. With 30 on the shelf and 20 due, buying 70 would cover the model's forecast of 120. If the delivery slips and demand reaches 116, the buyer is 16 cartons short. At an assumed $8 per carton short and $2 per carton left over, paying $3 per carton to rush the delivery makes sense. At $6 the two options tie. Try your supplier's quote and see where your decision changes. [See the cost breakdown](docs/order-cost-comparison.png)
 
 $$
 C = h\,\max(A-D,0) + p\,\max(D-A,0) + eE
@@ -23,7 +25,7 @@ For the target month, $A$ is supply available on time, $D$ is demand and $E$ is 
 
 ## Which forecast should I try?
 
-Start with the rule your team uses today. In **Run seasonal demo**, the app chooses a challenger using earlier months, then checks it on later ones. If you have your sales team's dated forecasts, use those as the reference. Check the item you're about to order: one model can win overall and still lose on that item.
+Start with the rule your team uses today. In **Run seasonal demo**, the app chooses a challenger using earlier months, then checks it on later ones. If you have your sales team's dated forecasts, use those as the reference. Compare both on the same products and months, then look at the item you're about to order. [Research on when planners improve a forecast](docs/references.md#sales-knowledge-and-the-model-forecast)
 
 ![Five scenes show how a Random Forest reduces total error across six fictional products but last year's rule forecasts DEMO-01 more closely.](docs/packing-line-story.gif)
 

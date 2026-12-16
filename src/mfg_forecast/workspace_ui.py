@@ -17,8 +17,8 @@ def workspace(forecast, pilot):
         copy, art = st.columns([1.18, 1], vertical_alignment="center")
         with copy:
             st.html('<div class="feature-copy"><small>Seasonal packaging demo</small>'
-                    '<h1>Plan the next order.</h1><p>Replay six months of demand. See which forecast '
-                    'you would use. Then test an order against a late delivery.</p></div>')
+                    '<h1>Plan the next order.</h1><p>Bring two numbers to the planning meeting. '
+                    'See where the forecasts disagree, then try the order you would place.</p></div>')
             if st.button("Run seasonal demo", type="primary", icon=":material/play_arrow:"):
                 st.session_state.forecast_intent = "demo"
                 st.switch_page(forecast)
@@ -36,7 +36,7 @@ def workspace(forecast, pilot):
             st.switch_page(forecast)
     with review.container(key="review_card"):
         st.html('<span class="paper-icon receipt" aria-hidden="true"></span><h2 class="card-title">Review a saved pilot</h2>'
-                '<p class="card-copy">Compare forecasts with actual demand. See what a late receipt would cost.</p>')
+                '<p class="card-copy">Reopen the team’s order. Which forecast came closer on the item you bought?</p>')
         if st.button("Open pilot review", icon=":material/receipt_long:"):
             st.switch_page(pilot)
 

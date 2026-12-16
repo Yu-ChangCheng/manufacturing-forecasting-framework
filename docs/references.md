@@ -2,6 +2,12 @@
 
 These sources explain the methods and provenance behind this educational implementation. They do **not** validate this repository's demonstration scores or imply that its authors studied, endorsed, or used this software. The software has its own [citation file](../CITATION.cff).
 
+## Sales knowledge and the model forecast
+
+A sales rep may learn about a promotion weeks before it appears in a shipment record. How often does acting on that information improve the forecast? In a study of more than 60,000 forecasts and outcomes at four supply-chain companies, planners' adjustments improved accuracy on average at three companies. Small adjustments often made forecasts worse. [Fildes, Goodwin, Lawrence & Nikolopoulos, 2009](https://doi.org/10.1016/j.ijforecast.2008.11.010)
+
+A later analysis covered roughly 147,000 forecasts from six studies. Across datasets, the typical result was that adjustments improved accuracy and bias for just over half the items. For a local pilot, save the team's independent estimate and the model's before orders close. Compare misses on the same items and months. If the goal is to give time back to the team, also record minutes spent preparing and reviewing each cycle. Accuracy scores alone cannot tell you how much work the team saved. [Fildes, Goodwin & De Baets, 2025](https://doi.org/10.1016/j.ijforecast.2024.07.006)
+
 ## Random Forests
 
 Breiman, L. (2001). Random Forests. *Machine Learning, 45*, 5–32. [https://doi.org/10.1023/A:1010933404324](https://doi.org/10.1023/A:1010933404324).

@@ -29,7 +29,7 @@ def _columns():
 def save_pilot(future: pd.DataFrame, check: ModelCheck, names: dict[str, str], source: str) -> None:
     plan = pilot_sheet(future, check.reference, check.candidate, source)
     st.write(f"Compare **{names[check.candidate]}** with **{names[check.reference]}** next cycle. "
-             "Save the sheet before actual demand is known. You can record the order you placed in units.")
+             "Enter the units your team decided to order. Save both forecasts before actual demand is known.")
     editable = ["order_qty"]
     if check.reference == "external_benchmark":
         editable.append("reference_qty")
@@ -65,7 +65,9 @@ def review_pilot(example: Path, names: dict[str, str]) -> None:
             return
         content = upload.getvalue()
     else:
-        st.caption("Illustrative quantities for a carton and a tray. You can change their outcomes to explore the result.")
+        st.write("Imagine a customer moves a store display forward. Last year suggests 60 trays and the model "
+                 "expects 48. The buyer orders 60. Check the tray and carton results below. "
+                 "You can change actual demand to explore a different ending.")
         content = example.read_bytes()
     try:
         sheet = read_pilot(pd.read_csv(BytesIO(content), dtype="string", keep_default_na=False))
@@ -113,7 +115,7 @@ def review_pilot(example: Path, names: dict[str, str]) -> None:
     item = st.selectbox("Item to stress-test", review.item_id)
     row = review.set_index("item_id").loc[item]
     demand = row.actual_qty if pd.notna(row.actual_qty) else row.challenger_qty
-    st.caption("Starts with the challenger forecast and the entered demand, or the forecast if demand is pending. "
-               "Edits here explore a hypothetical order and leave the saved pilot sheet intact.")
+    st.caption("Try a separate order using the stock on hand and your supplier’s freight quote. "
+               "The starting demand is the actual quantity above, or the challenger forecast for a pending item.")
     order_check(row.challenger_qty, demand, key=f"pilot_cost_{sha256(content).hexdigest()}_{item}",
                 demo=source == "Try the fictional example")
