@@ -47,12 +47,19 @@ Each selected item needs at least 24 months of earlier history plus later months
 
 ## 4. Read the backtest
 
+**If you are choosing a forecast for the first time**, leave **Guide me** selected. Choose the lead time of a real order. If you commit to packaging in March for a June delivery, select three months. Click **Run backtest**, then read **Which forecast should I try?** in **Model comparison**. The suggested method is also named above the future forecast table and in the downloadable report.
+
+The app tries last month, last year, a method for occasional orders, and regression and tree methods when enough training examples exist. It picks the strongest alternative using earlier results. On the default demo, it chooses with July–September sales and checks the choice on October–December. At longer lead times, any earlier sales still unknown when the check began are excluded from selection. Each method forecasts the same items at the same lead time.
+
+**Pilot** means the challenger beat the reference on the selection period, had a smaller total miss on the later period and won more than half of those later months. **Keep** means the reference remains the starting point. If too few months are available, the app gives no recommendation. Three later months can reveal a fragile choice, but a short run can still favor a method by chance. Keep the choice fixed for the next purchasing cycle and save both forecasts before actual orders arrive. Repeatedly changing settings after viewing the later results turns them into development data.
+
 The app compares:
 
 | Method | Plain meaning |
 | --- | --- |
 | Last month | Predict the same quantity as the latest known month. |
 | Same month last year | Predict the quantity from the corresponding month a year earlier. |
+| Intermittent-demand SBA | Estimate the size and spacing of orders for parts that often have zero sales. |
 | Random Forest | Learn patterns from preceding months and item IDs. It still uses only past information. |
 | Direct ridge | Learn monthly demand with a regularized linear regression. |
 | Seasonal residual ridge | Learn a correction to the same month last year. |

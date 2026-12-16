@@ -8,7 +8,7 @@ A packaging supplier needs next month’s case count before all the orders are i
 
 Demand Forecast Lab replays that decision on past months. Each model sees only the history available on the forecast date. The lab compares the forecasts on identical item-months and expresses the difference in the units the planner actually orders.
 
-[Try the guided app](#start-here-guided-local-app) · [Run the eight-model notebook](notebooks/monthly_demand_workbench.ipynb) · [Use your own data](#train-on-your-own-data)
+[Help me pick a forecast](#which-forecast-should-i-try) · [Open the app](#start-here-guided-local-app) · [Use my own sales file](#train-on-your-own-data) · [Run the notebook](notebooks/monthly_demand_workbench.ipynb)
 
 ![Cursor tour of the app with synthetic sales. Set the test window, compare models, inspect item-level errors, and download a forecast.](docs/forecasting-app-tour.gif)
 
@@ -19,6 +19,19 @@ G_i = \sum_{t\in T_i}\bigl(\lvert y_{it}-b_{it}\rvert - \lvert y_{it}-\hat y_{it
 $$
 
 For item $i$ in the test months $T_i$, compare actual sales $y$ with the same-month-last-year baseline $b$ and the model forecast $\hat y$. **A positive $G_i$ means the model reduced absolute error.** If the data are in cases, the answer is in cases.
+
+## Which forecast should I try?
+
+You need to know **what you order, how much you sold each month, and how far ahead you must decide**. The app can handle the model choice. Open **Seasonal demo**, leave **Guide me** selected and click **Run backtest**. Your answer appears under **Which forecast should I try?**
+
+| With the default settings | What the app picked on the earlier months | What happened in the three later months |
+|---|---|---|
+| Six fictional packaging items | **Direct ridge** uses the recent sales history to adjust for changes in demand. Its comparison was the same month last year. | **347 units** of total absolute error versus **465** for last year’s rule. The challenger missed by fewer units in **3 of 3** months. |
+| Five items from the public car-parts sample | **Intermittent-demand SBA** estimates how large orders are and how far apart they arrive. Its comparison was the last observed month. | **8.2 units** of total absolute error versus **12.0** for last month’s rule. It improved **3 of 3** months, a small difference worth tracking over a longer period. |
+
+Both runs forecast one month ahead. The app uses earlier results to choose a challenger and then checks it on later months that played no part in that choice. A pilot requires a smaller total miss **and** wins in a majority of the later months, as well as a lead in the earlier comparison. If the gains fail to repeat, the app recommends keeping the reference. If you supply your team’s saved forecasts, those become the reference. [Try both datasets](docs/getting-started.md) · [Car-parts data and limitations](docs/public-data.md)
+
+**What could 118 fewer units of forecast error mean to a plant?** In the fictional packaging run, the estimate was closer to actual orders by that many units across three months. A buyer can now ask a more concrete question: would using it for the next order have changed the number of cases purchased, given the supplier’s case size and minimum order? Save both forecasts before ordering, log the purchase and any override, then count rush orders, shortages and leftover cases when the month closes. A second plant can repeat the same comparison with its own history on a local computer. That gives small teams a common way to evaluate a purchasing change without sharing customer data.
 
 ## What the planner discovers
 
@@ -41,6 +54,8 @@ The animation follows four actual splits in tree 118 of the demo’s 120-tree fo
 
 ## Why forecast quality matters on the factory floor
 
+NIST reports that roughly **91% of U.S. manufacturing establishments have fewer than 100 employees**. For a plant where the buyer also manages inventory, a forecasting tool has to fit into the time between receiving orders and committing to the next run. This lab starts with a spreadsheet the buyer already understands and gives them a forecast they can challenge in cases or parts. [NIST Manufacturing Extension Partnership](https://www.nist.gov/blogs/manufacturing-innovation-blog/manufacturers-identify-top-challenges-they-expect-face)
+
 - **Food production.** A condiment manufacturer in Thailand used sales-team forecasts to plan production. For one product, its existing method had a **10.14% mean absolute percentage error** on the test set. A hybrid time-series and neural-network model recorded **5.15%**. That product-level comparison is a useful starting point for a packaging team deciding where to trial a different forecast. [Phumchusri & Sirimak, 2024, Table 3](https://www.ijml.org/vol14/IJML-V14N1-1149.pdf)
 - **Automotive components.** An engine-component supplier needed monthly demand estimates **six weeks in advance**. In its published comparison, a random forest had a **mean absolute scaled error of 0.29**, versus **0.88** for a three-month moving average. Lower values indicate smaller scaled errors. The lead time matters because a forecast must arrive while buyers can still change an order. [Automotive OEM Demand Forecasting, 2021, Table 6](https://www.mdpi.com/2076-3417/11/15/6787)
 
@@ -52,7 +67,7 @@ On Windows, install Python 3.11 or newer and double-click **START_APP.bat**. It 
 
 | At the planning meeting | In the app |
 |---|---|
-| **Replay the last six decisions.** What could we have known when we ordered? | Choose **Seasonal demo**, set **Forecast horizon** to **1 month** and **Past forecast dates** to **6**. Include **Random Forest** and select **Run backtest**. |
+| **Replay the last six decisions.** What could we have known when we ordered? | Choose **Seasonal demo**, set **Forecast horizon** to **1 month** and **Past forecast dates** to **6**. Keep **Guide me** and select **Run backtest**. |
 | **Check the portfolio.** Was the improvement consistent across months? | Open **Model comparison**. Read the weighted error (WAPE), then inspect **Error over time** for the months behind the ranking. |
 | **Investigate an exception.** Why stick with last year’s number for DEMO-01? | Open **Error analysis**, choose **Random Forest**, and find DEMO-01 in the item table. In **Past forecasts**, select that item to see the misses against actual demand. |
 | **Record the next decision.** What will we check when orders close? | Open **Future forecast** and select **Download forecast CSV**. Keep the dated estimates and record any planner override separately. When actuals arrive, score both on the same items. |

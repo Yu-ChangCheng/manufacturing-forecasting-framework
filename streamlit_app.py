@@ -25,6 +25,7 @@ from mfg_forecast.diagnostics import (
     demand_profiles,
 )
 from mfg_forecast.prepare import prepare_monthly_data
+from mfg_forecast.selection import ModelCheck, check_models, guided_models
 from mfg_forecast.transformer import TransformerConfig
 
 
@@ -40,6 +41,16 @@ MODEL_NAMES = {
     "seasonal_ridge": "Seasonal residual ridge",
     "transformer": "Transformer",
     "external_benchmark": "Your saved forecast",
+}
+METHOD_EXPLANATIONS = {
+    "naive": "Repeat the latest observed month's quantity.",
+    "seasonal_naive": "Use sales from the same calendar month one year earlier.",
+    "croston_sba": "Estimate the usual size of a nonzero order and how many months pass between orders.",
+    "ridge": "Weight the last 24 monthly quantities to estimate demand at your chosen lead time.",
+    "seasonal_ridge": "Start with the same month last year and learn an adjustment from recent history.",
+    "random_forest": "Average estimates from trees that group past months with similar demand patterns.",
+    "transformer": "Learn how much attention to give each of the last 24 months when estimating demand.",
+    "external_benchmark": "Continue with the forecast your team prepares before orders close.",
 }
 
 
@@ -188,6 +199,46 @@ def _show_scores(metrics: pd.DataFrame, predictions: pd.DataFrame) -> None:
         st.caption("Weighted error is undefined for these months because actual demand totals zero.")
 
 
+def _model_guide(check: ModelCheck | None) -> str:
+    st.subheader("Which forecast should I try?")
+    if check is None:
+        message = ("Too few scored months for a recommendation. Increase Past forecast dates or add history. "
+                   "We need three earlier results known by the first check date and three later results.")
+        st.info(message)
+        return message
+    candidate, reference = MODEL_NAMES[check.candidate], MODEL_NAMES[check.reference]
+    decision = f"Pilot {candidate}" if check.pilot else f"Keep {reference}"
+    early, later = check.selection_months, check.errors.index
+    wins = int(check.gain.gt(0).sum())
+    advantage = "beat" if check.led_earlier else "tied or trailed"
+    summary = (
+        f"{candidate} {advantage} {reference} across the selection months "
+        f"({early.min():%b %Y} to {early.max():%b %Y}). With that pairing fixed, "
+        f"{candidate} made the smaller total miss in {wins} of {len(later)} later months "
+        f"({later.min():%b %Y} to {later.max():%b %Y})."
+    )
+    st.markdown(f"**{decision}**")
+    st.write(METHOD_EXPLANATIONS[check.choice])
+    st.write(summary)
+    left, middle, right = st.columns(3)
+    for column, method in [(left, check.reference), (middle, check.candidate)]:
+        column.metric(f"{MODEL_NAMES[method]} · units missed", f"{check.errors[method].sum():,.1f}")
+    right.metric("Months the challenger won", f"{wins} / {len(later)}")
+    with st.expander("See the later months and the decision rule"):
+        st.caption("Positive bars mean fewer units missed by the challenger. A zero is a tie.")
+        st.bar_chart(check.gain.rename("Units of error avoided").rename_axis("Target month"),
+                     y_label="Units of error avoided")
+        st.write("Your saved forecast is the reference when supplied. Otherwise we use the better "
+                 "of last month and last year on the earlier dates. We lock in the strongest alternative "
+                 "from those dates. To suggest a pilot, it must beat the reference there, reduce total "
+                 "error on the later dates, and win more than half of those later months.")
+    st.caption("Try the choice on the next order cycle. Save both estimates before orders close. "
+               "Track actual shortages, surplus stock or rush orders separately.")
+    return (f"{decision}. {summary} Later total absolute error in units: "
+            f"{reference} {check.errors[check.reference].sum():.1f}, "
+            f"{candidate} {check.errors[check.candidate].sum():.1f}.")
+
+
 def _error_analysis(predictions: pd.DataFrame) -> None:
     options = [model for model in predictions["model"].unique() if model != "seasonal_naive"]
     default = options.index("seasonal_ridge") if "seasonal_ridge" in options else 0
@@ -299,7 +350,7 @@ def main() -> None:
     horizon = int(timing.selectbox("Forecast horizon", [1, 2, 3, 6, 12], index=0,
                                format_func=lambda value: f"{value} month{'s' if value != 1 else ''}"))
     min_months = int(spans["count"].min())
-    max_origins = min(12, min_months - LOOKBACK - horizon)
+    max_origins = min(36, min_months - LOOKBACK - horizon)
     if max_origins < 1:
         st.error(f"These items need at least {LOOKBACK + horizon + 1} consecutive months for a backtest at this horizon. Choose more history or a shorter horizon.")
         st.stop()
@@ -307,13 +358,18 @@ def main() -> None:
         st.caption("This history allows one past forecast date at the selected horizon.")
         origins = 1
     else:
-        origins = window.slider("Past forecast dates", 1, max_origins, min(6, max_origins))
-    defaults = ["random_forest", "seasonal_ridge"]
-    if (chosen_history["quantity"] == 0).mean() >= 0.2:
-        defaults.append("croston_sba")
-    selected = st.multiselect("Models to test", ["random_forest", "seasonal_ridge", "ridge", "croston_sba", "transformer"],
-                              default=defaults, format_func=MODEL_NAMES.get,
-                              help="Last month and same month last year are always included as baselines.")
+        origins = window.slider("Past forecast dates", 1, max_origins, min(horizon + 5, max_origins))
+    st.caption("Choose how many months before delivery you must commit to materials or production. "
+               "Keep the suggested settings for a first run.")
+    selected = guided_models(spans["count"], origins, horizon)
+    mode = st.radio("How would you like to choose a model?", ["Guide me", "Choose methods myself"], horizontal=True)
+    if mode == "Choose methods myself":
+        selected = st.multiselect("Models to test", ["random_forest", "seasonal_ridge", "ridge", "croston_sba", "transformer"],
+                                  default=selected, format_func=MODEL_NAMES.get)
+    else:
+        st.write("Click **Run backtest** to compare simple rules with methods that can train on your history. "
+                 "The app will tell you which forecast to try and show the months behind its choice.")
+        st.caption("Methods in this run · " + " · ".join(MODEL_NAMES[m] for m in ["naive", "seasonal_naive", *selected]))
     with st.expander("How the models learn"):
         st.markdown(
             "**Direct ridge** weights the last 24 monthly quantities. **Seasonal residual ridge** "
@@ -412,10 +468,12 @@ def main() -> None:
     with errors_tab:
         _error_analysis(predictions)
     with scores_tab:
+        check = check_models(predictions)
+        guide_summary = _model_guide(check)
         _show_scores(metrics, predictions)
         st.download_button("Download report", _report(
             source, note, chosen_history, chosen, horizon, origins, metrics, coverage_summary, transformer_config,
-        ), file_name="forecast_report.txt", mime="text/plain", icon=":material/download:")
+        ) + "\n" + guide_summary + "\n", file_name="forecast_report.txt", mime="text/plain", icon=":material/download:")
     with past_tab:
         scored_items = set(predictions["item_id"].astype(str))
         chart_item = st.selectbox("View one item's past forecasts", [item for item in chosen if item in scored_items])
@@ -424,6 +482,12 @@ def main() -> None:
                            file_name="backtest_predictions.csv", mime="text/csv", icon=":material/download:")
     with future_tab:
         st.subheader(f"Estimated demand · {future['target_month'].iloc[0]:%B %Y}")
+        if check is not None:
+            if check.choice == "external_benchmark":
+                st.info("Keep using your team's dated forecast. Enter the next estimate in your planning records.")
+            else:
+                st.write(f"Look for **{MODEL_NAMES[check.choice]}** in the table below. "
+                         "The recommendation covers the items and months in the scored comparison.")
         future_view = future.pivot(index="item_id", columns="model", values="forecast_qty")
         future_view = future_view.reindex(index=chosen, columns=model_ids)
         future_view = future_view.rename(columns=MODEL_NAMES).rename_axis(index="Item", columns=None)
