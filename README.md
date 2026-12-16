@@ -4,11 +4,11 @@
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-A small, reproducible framework for monthly item-level demand forecasting. It helps a practitioner answer a basic question: **does a proposed model perform better than a simple forecast when tested on months it could not yet see?**
+Test whether a forecasting model improves on last month’s demand or the same month last year. The guided app takes you from monthly sales history to a forecast for each item. The notebook lets you inspect the features, tune a model, and repeat the comparison on your own data.
 
-![Five-step forecasting workflow](docs/workflow.svg)
+![Animated tour of the forecasting app using fictional sales data. Choose six items, test one month ahead, compare Random Forest with simple baselines, and inspect next month’s estimates.](docs/forecasting-app-tour.gif)
 
-The repository includes a [reproducible fictional seasonal-demand demo](docs/random-forest-demo.md) and a small, attributed sample of public Monash car-parts sales data hosted on Hugging Face. It has no employer database connector, private sales records, credentials, or proprietary code. It is an educational starting point, not a claim that machine learning always improves forecasts.
+[Run the guided app](#start-here-guided-local-app) · [Read the step-by-step guide](docs/getting-started.md) · [Open the notebook](notebooks/monthly_demand_workbench.ipynb)
 
 ## Start here: guided local app
 
