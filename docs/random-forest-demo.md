@@ -38,6 +38,19 @@ WAPE is total absolute error divided by total actual quantity, so lower is bette
 
 ![One item's 2025 actual quantities and three forecasts](rf_demo_backtest.png)
 
+## The four cards in numbers
+
+The cards use DEMO-04, the same fictional product shown in the chart above. The first three draw their values from the framework's one-month-ahead forecasts. The fourth is a planning exercise.
+
+| Card | What to look for |
+|---|---|
+| [Inside the forest](forecast-card-forest.gif) | For January, the first tree checks the quantity 12 months ago (140 cases), then 24 months ago (136). Further splits take it to a leaf predicting 154.75 cases. The mean of all 120 tree estimates rounds to 159.0. |
+| [Forecasts and actuals](forecast-card-forecasts.gif) | In June the forest suggested 251.0 cases, ridge suggested 243.1, and last year's rule suggested 285. Actual demand was 283. In October the same three forecasts were 186.1, 206.1 and 265 against demand of 164. |
+| [Rolling backtest](forecast-card-backtest.gif) | Fit through December 2024 to predict January 2025. Once January closes, add its six observed quantities to the training history and predict February. Across all 72 item-months, absolute errors summed to 1,547 cases for the forest, 1,382 for ridge and 1,862 for last year's rule (rounded). |
+| [Planning time](forecast-card-time.gif) | Assume ten reps currently spend 60 minutes each per cycle. If their new hands-on time is 15, 30 or 45 minutes each, plus one hour of shared upkeep per cycle, the team frees 78, 48 or 18 hours over twelve cycles. These are hypothetical inputs. |
+
+To estimate time for your own team, subtract the new minutes per rep from the old minutes, multiply by the number of reps and divide by 60. Then subtract any additional hours the planner spends preparing, reconciling and maintaining the forecast. Compare equivalent monthly cycles and include time spent investigating customer changes. To regenerate all four GIFs after installing the package, run `python scripts/render_forecast_cards.py`. Use `--card forecasts` to render only the forecast replay.
+
 You can reproduce the data and numbers from the repository root after [installing the package](../README.md#train-on-your-own-data):
 
 ```powershell

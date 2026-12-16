@@ -661,7 +661,7 @@ def main() -> None:
     forecast = st.Page(forecast_page, title="Forecast", url_path="forecast")
     pilot = st.Page(lambda: review_pilot(ROOT / "examples" / "packaging_pilot.csv", MODEL_NAMES),
                     title="Pilot review", url_path="pilot")
-    home = st.Page(lambda: workspace(forecast, pilot), title="Workspace", default=True)
+    home = st.Page(lambda: workspace(forecast, pilot, ROOT / "docs"), title="Workspace", default=True)
     selected = st.navigation([home, forecast, pilot], position="hidden")
     st.html("<style>" + (ROOT / "docs/workspace.css").read_text(encoding="utf-8") + "</style>")
     masthead(home, forecast, pilot)

@@ -12,7 +12,7 @@ def masthead(home, forecast, pilot):
         third.page_link(pilot, label="Pilot review")
 
 
-def workspace(forecast, pilot):
+def workspace(forecast, pilot, docs):
     with st.container(key="feature"):
         copy, art = st.columns([1.18, 1], vertical_alignment="center")
         with copy:
@@ -52,6 +52,13 @@ def workspace(forecast, pilot):
     if st.button("Explore the public car-parts replay", icon=":material/insights:"):
         st.session_state.pilot_source = "Explore public replay"
         st.switch_page(pilot)
+    clips = {"Inside a Random Forest": "forest", "Forecasts and actual demand": "forecasts",
+             "Backtest one month at a time": "backtest", "Estimate planning time": "time"}
+    with st.expander("Watch a forecast replay"):
+        choice = st.selectbox("Animated example", list(clips), index=None, placeholder="Choose a clip")
+        if choice:
+            st.image(str(docs / f"forecast-card-{clips[choice]}.gif"), width=1064)
+        st.caption("[Read the four cards in numbers](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/blob/main/docs/random-forest-demo.md#the-four-cards-in-numbers)")
     st.caption("[Getting started](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/blob/main/docs/getting-started.md)"
                "   ·   [Model notebook](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework/blob/main/notebooks/monthly_demand_workbench.ipynb)"
                "   ·   [Forecast troubleshooting](https://github.com/Yu-ChangCheng/manufacturing-forecasting-framework#forecast-troubleshooting)")

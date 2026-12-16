@@ -131,7 +131,7 @@ def _training_rows(df: pd.DataFrame, origin: pd.Timestamp, horizon: int):
     return features, np.asarray(targets)
 
 
-def _predict_rf(df: pd.DataFrame, origin: pd.Timestamp, horizon: int, items: list[str]) -> dict[str, float]:
+def _fit_forest(df: pd.DataFrame, origin: pd.Timestamp, horizon: int) -> Pipeline:
     features, targets = _training_rows(df, origin, horizon)
     if len(features) < 8:
         raise ValueError("Not enough historical training examples for Random Forest at this origin/horizon")
@@ -142,7 +142,11 @@ def _predict_rf(df: pd.DataFrame, origin: pd.Timestamp, horizon: int, items: lis
         ], remainder="passthrough")),
         ("forest", RandomForestRegressor(n_estimators=120, min_samples_leaf=2, random_state=42, n_jobs=1)),
     ])
-    model.fit(X, targets)
+    return model.fit(X, targets)
+
+
+def _predict_rf(df: pd.DataFrame, origin: pd.Timestamp, horizon: int, items: list[str]) -> dict[str, float]:
+    model = _fit_forest(df, origin, horizon)
     predict_rows = []
     for item in items:
         group = df[(df["item_id"] == item) & (df["month"] <= origin)]

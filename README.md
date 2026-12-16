@@ -7,7 +7,7 @@ Imagine a sales rep gets a call on Thursday. A customer has moved a store displa
 
 Demand Forecast Lab gives sales and purchasing a shared starting point for that conversation. Bring a sales spreadsheet, compare your team's forecast with a model, and see what each would mean in units. The rep can explain what changed at the customer. The buyer can check stock and freight before choosing how much to order. Next month, reopen the sheet and see how it turned out.
 
-**[See a year of public results](docs/car-parts-replay/README.md)** · **[Run the local app](#start-here-guided-local-app)** · **[Try your data in the notebook](notebooks/monthly_demand_workbench.ipynb)**
+**[Watch the forecast replay](#which-forecast-should-i-try)** · **[See a year of public results](docs/car-parts-replay/README.md)** · **[Run the local app](#start-here-guided-local-app)**
 
 ## Try a purchasing pilot
 
@@ -27,7 +27,32 @@ For the target month, $A$ is supply available on time, $D$ is demand and $E$ is 
 
 Start with the rule your team uses today. In **Run seasonal demo**, the app chooses a challenger using earlier months, then checks it on later ones. If you have your sales team's dated forecasts, use those as the reference. Compare both on the same products and months, then look at the item you're about to order. [Research on when planners improve a forecast](docs/references.md#sales-knowledge-and-the-model-forecast)
 
-![Five scenes show how a Random Forest reduces total error across six fictional products but last year's rule forecasts DEMO-01 more closely.](docs/packing-line-story.gif)
+![Twelve months of forecasts for fictional product DEMO-04. Forest, ridge and last year's rule appear before each white actual-demand dot.](docs/forecast-card-forecasts.gif)
+
+**Watch June.** The forest forecast 251 cases and the ridge model forecast 243. Last year's figure was 285. When customers needed 283, that simple rule came within two cases. In October the forest came closest. Open a card below to see how the forecasts were made, tested and put to work. [Read the numbers without animation](docs/random-forest-demo.md#the-four-cards-in-numbers)
+
+<details>
+<summary><strong>Inside the forest</strong> · Follow one tree, then watch 120 estimates form a forecast</summary>
+
+![A path through one fitted tree opens into a dot plot. As all 120 tree estimates appear, their running average settles near 159 cases.](docs/forecast-card-forest.gif)
+
+</details>
+
+<details>
+<summary><strong>Backtest the decision</strong> · Move the cutoff and reveal the next six outcomes</summary>
+
+![A rolling backtest advances from January to December. Cumulative absolute errors grow as the three methods face the same 72 item-months.](docs/forecast-card-backtest.gif)
+
+</details>
+
+<details>
+<summary><strong>Estimate time for customer work</strong> · Try three monthly review budgets</summary>
+
+![Three lines track illustrative hours freed across twelve cycles. With ten reps and one hour of monthly upkeep, 15-, 30- and 45-minute reviews return 78, 48 and 18 hours per year.](docs/forecast-card-time.gif)
+
+Suppose ten reps each spend an hour entering forecasts every month. If a prepared forecast takes each rep 30 minutes to review and a planner spends one extra hour maintaining it, **four hours a month** become available for customer follow-up. Time a pilot from preparation through review to see what your team could use.
+
+</details>
 
 **A test on public data.** Across 2,674 spare parts and 12 monthly decisions, direct ridge missed by about **276 fewer units** than repeating last month. It won **7 of 12 months**. Forecasting zero every time produced the smallest total absolute error, yet missed every unit sold. For a parts planner, what it costs to forecast too low can change which method is worth piloting. [Inspect the full replay, chart and downloadable forecasts](docs/car-parts-replay/README.md)
 
@@ -43,6 +68,7 @@ python -m streamlit run streamlit_app.py
 | What you want to do | Where to go |
 |---|---|
 | Try a forecast with no setup decisions | **Workspace → Run seasonal demo** |
+| Play a model, backtest or planning-time clip | **Workspace → Watch a forecast replay** |
 | See where a model wins and loses over a year | **Workspace → Explore the public car-parts replay** |
 | Check inventory and a supplier quote | **Forecast results → Order check** |
 | Record an upcoming decision | **Future forecast → Save a pilot** before demand is known |
